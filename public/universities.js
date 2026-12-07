@@ -52,6 +52,7 @@ function schoolCard(school, directory, regionName) {
 export function mountUniversities(root, directory, shapes, query = '') {
   const filters = { province: '', query, type: 'university', graduate: false, ranking: false, city: '', limit: 12 };
   const names = Object.fromEntries(directory.regions.map(region => [region.code, region.name]));
+  const schoolsById = new Map(directory.institutions.map(school => [school.id, school]));
   let bounds = countryBounds.slice();
   const checks = new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeZone: 'UTC' });
 
@@ -76,6 +77,7 @@ export function mountUniversities(root, directory, shapes, query = '') {
         </div>
       </div>
       <div id="canada-map"></div>
+      <p id="map-selection" class="small map-meta" aria-live="polite" hidden></p>
       <p class="small map-meta">Markers show city centres. Boundary data from Natural Earth and city coordinates from GeoNames.</p>
     </section>
     <section class="panel directory-note small">
@@ -90,6 +92,14 @@ export function mountUniversities(root, directory, shapes, query = '') {
   const results = root.querySelector('#university-results');
   const regionSelect = root.querySelector('#university-region');
   const clearCity = root.querySelector('#clear-university-city');
+  const mapSelection = root.querySelector('#map-selection');
+
+  function markerSummary(ids, limit) {
+    return [...ids].slice(0, limit).map(id => {
+      const school = schoolsById.get(id);
+      return school.name + (school.rank ? ' (QS ' + directory.rankingEdition + ' world ' + school.rank + ')' : '');
+    }).join(' · ') + (ids.size > limit ? ' · +' + (ids.size - limit) + ' more' : '');
+  }
 
   function draw(markers = []) {
     const provincePaths = shapes.filter(shape => names[shape.code] && /^[MZ0-9 ,.\-]+$/.test(shape.path)).map(shape =>
@@ -97,7 +107,7 @@ export function mountUniversities(root, directory, shapes, query = '') {
         d="${esc(shape.path)}" fill-rule="evenodd"><title>${esc(names[shape.code])}</title></path>`).join('');
     const dots = markers.map(marker => `<g class="city-marker${filters.city === marker.id ? ' city-active' : ''}" data-city="${esc(marker.id)}"
       tabindex="0" role="button" aria-label="${esc(marker.city)} · ${marker.schools.size} institutions" transform="translate(${Number(marker.coords[0])},${Number(marker.coords[1])})">
-      <title>${esc(marker.city)} · ${marker.schools.size} institutions</title><circle r="${marker.schools.size > 1 ? 8 : 5.5}"></circle></g>`).join('');
+      <title>${esc(marker.city)} · ${esc(markerSummary(marker.schools, 3))}</title><circle r="${marker.schools.size > 1 ? 8 : 5.5}"></circle></g>`).join('');
     map.innerHTML = `<svg viewBox="${bounds.join(' ')}" aria-label="Interactive map of Canadian provinces and university cities">${provincePaths}${dots}</svg>`;
   }
 
@@ -131,6 +141,8 @@ export function mountUniversities(root, directory, shapes, query = '') {
       (marker ? ' in ' + marker.city : filters.province ? ' in ' + names[filters.province] : '');
     clearCity.hidden = !marker;
     clearCity.textContent = marker ? 'Clear city filter' : '';
+    mapSelection.hidden = !marker;
+    mapSelection.textContent = marker ? marker.city + ' · ' + markerSummary(marker.schools, 4) : '';
     results.innerHTML = matched.length
       ? matched.slice(0, filters.limit).map(school => schoolCard(school, directory, names[school.province])).join('')
       : '<p class="panel empty">No matching institutions. Try a broader search or check the official IRCC directory.</p>';
