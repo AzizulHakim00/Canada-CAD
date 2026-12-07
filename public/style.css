@@ -259,3 +259,48 @@ fieldset label.check { display: inline-flex; margin: 3px 6px 3px 0; }
 @media (max-width: 380px) {
   .top-actions .signin { display: none; }
 }
+
+/* National university directory */
+.layout:has(main[data-page="universities"]) {
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+}
+.layout:has(main[data-page="universities"]) .right { display: none; }
+.explore-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line); margin: 0 0 15px; }
+.explore-tabs a { padding: 6px 8px 10px; color: var(--muted); font-weight: 650; border-bottom: 3px solid transparent; }
+.explore-tabs a[aria-current="page"] { border-color: var(--accent); color: var(--accent); }
+.university-filters { padding: 13px; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.university-filters label:not(.check) { display: grid; gap: 4px; font-size: .82rem; font-weight: 660; }
+.university-filters input, .university-filters select { width: 100%; min-width: 0; }
+.university-checks { display: flex; flex-wrap: wrap; gap: 7px 20px; grid-column: 1 / -1; }
+.university-checks input { width: auto; }
+.campus-map { overflow: hidden; margin-bottom: 14px; }
+.campus-map-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; }
+.campus-map-title h2, .directory-results-head h2 { font-size: 1.14rem; }
+.map-controls { display: flex; gap: 5px; }
+.map-controls .secondary { min-height: 32px; font-size: .81rem; padding: 4px 9px; }
+#canada-map { height: clamp(300px, 40vw, 520px); background: #e9f2f3; }
+#canada-map svg { display: block; width: 100%; height: 100%; }
+.province-path { fill: #f9f8f3; stroke: #a7aca8; stroke-width: .8; vector-effect: non-scaling-stroke; cursor: pointer; }
+.province-path:hover, .province-path.province-active { fill: #f2c8bd; stroke: #a9382e; }
+.city-marker { cursor: pointer; }
+.city-marker circle { fill: #bc2e25; fill-opacity: .92; stroke: #fff; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.city-marker:focus circle, .city-marker:hover circle, .city-marker.city-active circle { fill: #681a13; stroke: #681a13; }
+.map-meta { padding: 8px 14px; }
+.directory-note { padding: 11px 14px; margin-bottom: 15px; }
+.directory-results-head { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin: 0 0 10px; }
+.school-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.school-card { padding: 14px; min-width: 0; }
+.school-card h2 { font-size: 1.07rem; line-height: 1.27; margin: 5px 0 3px; overflow-wrap: anywhere; }
+.school-top, .school-badges { display: flex; gap: 6px; justify-content: space-between; flex-wrap: wrap; align-items: center; }
+.school-badges { margin-top: 8px; justify-content: flex-start; }
+.university-rank { font-size: .76rem; font-weight: 720; background: #f7efda; color: #794a16; padding: 2px 7px; border-radius: 5px; }
+.badge-neutral { color: #40594c; background: #eef4ee; }
+.school-campuses { margin-top: 8px; }
+.school-campuses summary { cursor: pointer; font-size: .83rem; font-weight: 650; }
+.school-campuses ul { font-size: .78rem; padding-left: 16px; margin: 4px 0 0; }
+@media (max-width: 740px) {
+  .layout:has(main[data-page="universities"]) { grid-template-columns: minmax(0,1fr); }
+  .university-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .university-filters > label:first-child { grid-column: 1 / -1; }
+  .school-grid { grid-template-columns: minmax(0,1fr); }
+}

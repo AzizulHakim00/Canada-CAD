@@ -9,6 +9,8 @@ on:
     paths:
       - '.github/workflows/collect-feed.yml'
       - 'collection.mjs'
+      - 'canada.mjs'
+      - 'reference/*.json'
       - 'directory.mjs'
       - 'news.mjs'
       - 'scripts/collect-feed.mjs'

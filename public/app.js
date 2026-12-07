@@ -1,3 +1,5 @@
+import { exploreTabs, mountUniversities } from './universities.js';
+
 const main = document.querySelector('main');
 const dialog = document.querySelector('dialog');
 const search = document.querySelector('#query');
@@ -6,6 +8,7 @@ const state = {
   me: null, sources: [], collection: null, aiEnabled: false, publicPreview: false, topics: [], programs: [], posts: [], plans: [], page: 'feed', handle: '',
   mode: 'for-you', topic: '', sourceFilter: '', query: '', openOnly: false, shortlistOnly: false, version: 0, more: false
 };
+const programFilters = { province: '', university: '', level: '', route: '' };
 const openThreads = new Set();
 const planStages = ['Shortlisted', 'Preparing', 'Submitted', 'Decision received'];
 const dates = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -132,7 +135,7 @@ function rails() {
   const highlights = ['Admissions', 'Funding', 'Study permits', 'Research news', 'Research openings', 'Campus life'];
   document.querySelector('#topics').innerHTML = '<h2>Explore topics</h2><div class="rail-topics">' +
     highlights.filter(topic => state.topics.includes(topic)).map(tag).join('') + '</div>';
-  const upcoming = state.programs.filter(program => !program.closed).sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 3);
+  const upcoming = state.programs.filter(program => program.deadline && !program.closed).sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 3);
   document.querySelector('#deadlines').innerHTML = '<div class="rail-heading"><h2>Upcoming deadlines</h2><a href="#opportunities" class="more" aria-label="View all opportunities">View all →</a></div>' + (upcoming.length
     ? '<div class="rail-list">' + upcoming.map(deadlineTile).join('') + '</div>'
     : '<p class="small">Browse the directory for published dates.</p>');
@@ -321,7 +324,9 @@ function programCard(program) {
     <div class="meta"><span class="small">${esc(program.city)}</span>${program.closed ? '<span class="badge">Published date passed</span>' : ''}</div>
     <h2>${esc(program.university)}</h2>
     <h3>${esc(program.degree)}</h3>
-    <div class="small"><strong>${esc(formatDate(program.deadline))}</strong> · ${esc(program.deadlineBasis)}</div>
+    <div class="small">${program.deadline
+      ? '<strong>' + esc(formatDate(program.deadline)) + '</strong> · ' + esc(program.deadlineBasis)
+      : 'Check the official program page for intake dates and international admission requirements.'}</div>
     ${program.verification?.verified ? '<p class="small">Confirmed on the official page · ' + esc(age(program.verification.checked)) + '</p>' :
       program.verification?.status === 'review' ? '<p class="small"><strong>Check the official page before applying.</strong> The admissions information has changed or could not be verified.</p>' :
       program.verification?.status === 'retry' ? '<p class="small">The last automated check could not reach the university page.</p>' : ''}
@@ -343,7 +348,8 @@ function programCard(program) {
 async function loadPrograms() {
   const version = ++state.version;
   const [programs, plans] = await Promise.all([
-    api('programs?' + new URLSearchParams({ q: state.query, open: Number(state.openOnly) })),
+    api('programs?' + new URLSearchParams({ q: state.query, open: Number(state.openOnly),
+      province: programFilters.province, university: programFilters.university, level: programFilters.level })),
     state.me ? api('plans') : []
   ]);
   if (version !== state.version) return;
@@ -355,14 +361,33 @@ async function loadPrograms() {
       'No matches in the current directory. Try a topic such as privacy, NLP, funding, or antenna design.') + '</p>';
 }
 
-function renderPrograms() {
+async function renderUniversities() {
+  const version = state.version;
+  main.innerHTML = '<p class="loading">Loading universities and the map…</p>';
+  const [directory, shapes] = await Promise.all([api('universities'), fetch('/canada-map.json').then(response => {
+    if (!response.ok) throw new Error('The map could not be loaded.');
+    return response.json();
+  })]);
+  if (version === state.version) mountUniversities(main, directory, shapes, state.query);
+}
+
+async function renderPrograms() {
+  const version = state.version;
+  const directory = await api('universities?mode=regions');
+  if (version !== state.version) return;
   main.innerHTML = hero('Find graduate opportunities', 'Explore thesis programs, funding sources, and potential supervisors across Canada.') +
+    exploreTabs('programs') +
     `<form class="panel match-form" data-form="match">
       <label for="research-query">Search the opportunity directory</label>
       <div class="match-row"><input id="research-query" name="query" placeholder="Try federated learning, NLP, or antenna design" maxlength="150" value="${esc(state.query)}"><button type="submit" class="primary">Find matches</button></div>
-      <label class="check"><input type="checkbox" name="open" ${state.openOnly ? 'checked' : ''}> Hide programs whose published date has passed</label>
+      <div class="match-row">
+        <label>Province or territory<select name="province"><option value="">All of Canada</option>${directory.regions.map(region => '<option value="' + esc(region.code) + '" ' + (programFilters.province === region.code ? 'selected' : '') + '>' + esc(region.name) + '</option>').join('')}</select></label>
+        <label>Degree level<select name="level"><option value="">All levels</option>${['Master’s','Undergraduate'].map(level => '<option ' + (programFilters.level === level ? 'selected' : '') + '>' + esc(level) + '</option>').join('')}</select></label>
+      </div>
+      ${programFilters.university ? '<p class="small">University filter applied · <a href="#opportunities">Clear filter</a></p>' : ''}
+      <label class="check"><input type="checkbox" name="open" ${state.openOnly ? 'checked' : ''}> Only programs with a current published deadline</label>
       ${state.me ? '<label class="check"><input type="checkbox" name="shortlist" ' + (state.shortlistOnly ? 'checked' : '') + '> My shortlist only</label>' : ''}
-      <p class="small">Fall 2027 starter directory · ${link('https://www.educanada.ca/programs-programmes/index.aspx?lang=eng', 'Browse EduCanada')}</p>
+      <p class="small">Selected program listings · ${link(directory.programFinder, 'Search the full EduCanada catalogue')}</p>
     </form><div id="program-results" class="entries" aria-live="polite"><p class="loading">Loading opportunities…</p></div>`;
   return loadPrograms();
 }
@@ -400,24 +425,31 @@ async function renderPeople() {
 
 async function route() {
   ++state.version;
-  const [value, handle = ''] = location.hash.slice(1).split('/');
-  const page = ['opportunities', 'people', 'saved', 'post', 'sources'].includes(value) ? value : 'feed';
+  const [path, params = ''] = location.hash.slice(1).split('?');
+  const [value, handle = ''] = path.split('/');
+  const page = ['universities', 'opportunities', 'people', 'saved', 'post', 'sources'].includes(value) ? value : 'feed';
   if (state.page !== page || state.handle !== handle) {
     state.query = '';
     search.value = '';
   }
   state.page = page;
   state.handle = handle;
+  main.dataset.page = page;
+  if (page === 'opportunities' && programFilters.route !== location.hash) {
+    const query = new URLSearchParams(params);
+    Object.assign(programFilters, { route: location.hash, province: query.get('province') ?? '', university: query.get('university') ?? '', level: '' });
+  } else if (page !== 'opportunities') programFilters.route = '';
   main.setAttribute('aria-busy', 'true');
-  search.placeholder = page === 'opportunities' ? 'Search opportunities' : page === 'people' ? 'Search for members'
+  search.placeholder = page === 'universities' ? 'Search universities and cities' : page === 'opportunities' ? 'Search opportunities' : page === 'people' ? 'Search for members'
     : page === 'sources' ? 'Search sources' : page === 'saved' ? 'Search bookmarks' : 'Search updates, programs, and people';
   search.disabled = Boolean(handle);
   for (const item of document.querySelectorAll('[data-nav]')) {
-    if (item.dataset.nav === page) item.setAttribute('aria-current', 'page');
+    if (item.dataset.nav === (page === 'opportunities' ? 'universities' : page)) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   }
   try {
-    if (page === 'opportunities') await renderPrograms();
+    if (page === 'universities') await renderUniversities();
+    else if (page === 'opportunities') await renderPrograms();
     else if (page === 'people') await renderPeople();
     else if (page === 'post') await renderSharedPost();
     else if (page === 'sources') renderSources();
@@ -771,6 +803,9 @@ async function submit(form) {
       notify(name === 'report' ? 'Report sent.' : 'Removed.');
     }
     if (name === 'match') {
+      if (programFilters.province !== body.province) programFilters.university = '';
+      programFilters.province = body.province;
+      programFilters.level = body.level;
       state.query = body.query.trim();
       search.value = state.query;
       state.openOnly = body.open === 'on';

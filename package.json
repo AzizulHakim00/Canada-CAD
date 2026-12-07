@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check directory.mjs && node --check news.mjs && node --check collection.mjs && node --check scripts/collect-feed.mjs && node --check moderate.mjs && node --check public/app.js",
+    "check": "node --check server.mjs && node --check directory.mjs && node --check canada.mjs && node --check program-catalog.mjs && node --check news.mjs && node --check collection.mjs && node --check scripts/collect-feed.mjs && node --check moderate.mjs && node --check public/app.js && node --check public/universities.js",
     "moderate": "node moderate.mjs"
   }
 }

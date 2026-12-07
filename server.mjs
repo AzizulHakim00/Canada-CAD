@@ -8,6 +8,9 @@ import { promisify } from 'node:util';
 import { notices, programs, topics } from './directory.mjs';
 import { aiEnabled, fetchDocument, fetchSource, newsSources, summarizeNews } from './news.mjs';
 import { admissionUpdates, validateSnapshot } from './collection.mjs';
+import { dliSource, institutionKey, programFinder, rankingEdition, rankingSource, regions, universityDirectory, validateDli } from './canada.mjs';
+import { catalogPrograms } from './program-catalog.mjs';
+import irccSeed from './reference/ircc-directory.json' with { type: 'json' };
 
 const deriveKey = promisify(scrypt);
 const databasePath = resolve(process.env.DATABASE_PATH || 'data/canada-cad.sqlite');
@@ -20,7 +23,8 @@ const publicPreview = process.env.PUBLIC_PREVIEW === '1';
 const sessionAge = 60 * 60 * 24 * 14;
 const topicSet = new Set(topics);
 const sourceIds = new Set(newsSources.map(source => source.id));
-const programIds = new Set(programs.map(program => program.id));
+const allPrograms = [...programs, ...catalogPrograms];
+const programIds = new Set(allPrograms.map(program => program.id));
 const planStages = new Set(['Shortlisted', 'Preparing', 'Submitted', 'Decision received']);
 const maxPostImageSize = 768 * 1024;
 const limits = new Map();
@@ -28,6 +32,8 @@ const staticFiles = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/universities.js': ['universities.js', 'text/javascript; charset=utf-8'],
+  '/canada-map.json': ['canada-map.json', 'application/json; charset=utf-8'],
   '/ubc-campus.jpg': ['ubc-campus.jpg', 'image/jpeg']
 };
 let newsSyncing = false;
@@ -172,6 +178,12 @@ importNotices(notices, true);
 write("UPDATE posts SET source_id = 'ircc' WHERE kind = 'official' AND source = 'IRCC' AND source_id IS NULL");
 
 let programChecks = new Map(JSON.parse(setting('program-collection') ?? '[]').map(check => [check.id, check]));
+let irccDirectory = validateDli(JSON.parse(setting('ircc-directory') ?? 'null') ?? irccSeed);
+let universities = universityDirectory(irccDirectory);
+
+function programsFor(school, province) {
+  return allPrograms.filter(program => program.city.endsWith(', ' + province) && institutionKey(program.university) === school);
+}
 
 function collectionState() {
   return {
@@ -198,6 +210,11 @@ async function syncSnapshot() {
       }
       setSetting('program-collection', JSON.stringify(snapshot.programs));
       programChecks = new Map(snapshot.programs.map(check => [check.id, check]));
+      if (snapshot.institutions?.checked > irccDirectory.checked) {
+        irccDirectory = snapshot.institutions;
+        universities = universityDirectory(irccDirectory);
+        setSetting('ircc-directory', JSON.stringify(irccDirectory));
+      }
       setSetting('collection-published', snapshot.generatedAt);
       await addAiBriefs(items.map(item => ({ ...item, input: item.body })));
     }
@@ -463,12 +480,21 @@ function findPrograms(query, user) {
     timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(time);
   const openOnly = query.get('open') === '1';
+  const province = query.get('province');
+  const university = query.get('university');
+  const level = query.get('level');
   const results = [];
-  for (const listing of programs) {
+  for (const listing of allPrograms) {
+    const listingProvince = listing.city.split(', ').at(-1);
+    if (province && listingProvince !== province) continue;
+    if (university && institutionKey(listing.university) !== university) continue;
+    if (level && (listing.level ?? 'Master’s') !== level) continue;
     const check = programChecks.get(listing.id);
     const verified = check?.deadline && check.status === 'checked';
     const program = {
       ...listing,
+      province: listingProvince,
+      level: listing.level ?? 'Master’s',
       ...(check?.deadline ? { deadline: check.deadline, deadlineBasis: 'Official ' + check.intake + ' international deadline' } : {}),
       verification: check ? { status: check.status, checked: check.checked, verified: Boolean(verified), changedAt: check.changedAt } : null
     };
@@ -476,11 +502,12 @@ function findPrograms(query, user) {
     const matched = program.tags.filter(tag => filterTags.has(tag));
     const interests = program.tags.filter(tag => interestSet.has(tag));
     if (q && !matched.length && !searchText.includes(q.toLowerCase())) continue;
-    const closed = program.deadline < canadaDate;
-    if (openOnly && closed) continue;
+    const closed = Boolean(program.deadline && program.deadline < canadaDate);
+    if (openOnly && (closed || !program.deadline)) continue;
     results.push({ ...program, matched, interests, closed });
   }
-  return results.sort((a, b) => a.closed - b.closed || b.matched.length - a.matched.length || b.interests.length - a.interests.length || a.deadline.localeCompare(b.deadline));
+  return results.sort((a, b) => a.closed - b.closed || b.matched.length - a.matched.length || b.interests.length - a.interests.length ||
+    (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999'));
 }
 
 async function api(request, response, url) {
@@ -499,6 +526,13 @@ async function api(request, response, url) {
     }
     if (path === '/api/feed') return json(response, feed(url.searchParams, user));
     if (path === '/api/programs') return json(response, findPrograms(url.searchParams, user));
+    if (path === '/api/universities') {
+      const metadata = { regions, checked: irccDirectory.checked, dliSource, programFinder, rankingSource, rankingEdition };
+      if (url.searchParams.get('mode') === 'regions') return json(response, metadata);
+      return json(response, { ...metadata, institutions: universities.map(school => ({
+        ...school, programCount: programsFor(school.key, school.province).length
+      })) });
+    }
     if (path === '/api/plans') {
       return json(response, list('SELECT program_id, stage, notes, draft FROM plans WHERE user_id = ?', authorise(user)));
     }

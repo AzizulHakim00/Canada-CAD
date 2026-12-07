@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { programs, topics } from './directory.mjs';
 import { canonical, fetchDocument, fetchSource, newsSources, plain } from './news.mjs';
+import { dliEndpoint, normalizeDli, validateDli } from './canada.mjs';
 
 const day = 86_400_000;
 const checkPeriod = 6 * 60 * 60_000;
@@ -51,6 +52,8 @@ export function validateSnapshot(snapshot, now = Date.now()) {
     }
     seenPrograms.add(row.id);
   }
+  if (snapshot.institutions) validateDli(snapshot.institutions);
+  if (snapshot.institutionAttempt && !instant(snapshot.institutionAttempt)) throw Error('Invalid IRCC check time.');
   return snapshot;
 }
 
@@ -136,7 +139,7 @@ async function checkProgram(program, previous, now, force, loadProgram) {
 }
 
 export async function collect(previous = null, {
-  now = Date.now(), force = false, loadPublisher = fetchSource, loadProgram = fetchDocument
+  now = Date.now(), force = false, loadPublisher = fetchSource, loadProgram = fetchDocument, loadInstitutions = fetchDocument
 } = {}) {
   if (previous) validateSnapshot(previous, now);
   const previousSources = new Map(previous?.sources.map(row => [row.id, row]));
@@ -146,7 +149,19 @@ export async function collect(previous = null, {
   for (let i = 0; i < programs.length; i += 3) {
     checks.push(...await Promise.all(programs.slice(i, i + 3).map(program => checkProgram(program, previousPrograms.get(program.id), now, force, loadProgram))));
   }
-  return validateSnapshot({ version: 1, generatedAt: new Date(now).toISOString(), sources, programs: checks }, now);
+  const generatedAt = new Date(now).toISOString();
+  let institutions = previous?.institutions;
+  let institutionAttempt = previous?.institutionAttempt;
+  const delay = institutions && institutions.checked === institutionAttempt ? day : 60 * 60_000;
+  if (force || !institutionAttempt || now - Date.parse(institutionAttempt) >= delay) {
+    institutionAttempt = generatedAt;
+    try {
+      institutions = normalizeDli(JSON.parse(await loadInstitutions(dliEndpoint)), generatedAt);
+    } catch (error) {
+      console.warn('IRCC institution list: ' + error.message);
+    }
+  }
+  return validateSnapshot({ version: 1, generatedAt, sources, programs: checks, institutions, institutionAttempt }, now);
 }
 
 export function admissionUpdates(snapshot, now = Date.now()) {
