@@ -15,8 +15,9 @@ import irccSeed from './reference/ircc-directory.json' with { type: 'json' };
 const deriveKey = promisify(scrypt);
 const databasePath = resolve(process.env.DATABASE_PATH || 'data/canada-cad.sqlite');
 const externalUrl = process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_URL;
-const snapshotUrl = process.env.NEWS_SNAPSHOT_URL || (process.env.RENDER_EXTERNAL_URL
-  ? 'https://raw.githubusercontent.com/AzizulHakim00/Canada-CAD/public-feed/feed-snapshot.json' : '');
+const githubSnapshot = process.env.RENDER_EXTERNAL_URL
+  ? 'https://raw.githubusercontent.com/AzizulHakim00/Canada-CAD/public-feed/feed-snapshot.json' : '';
+const snapshotUrl = process.env.NEWS_SNAPSHOT_URL || githubSnapshot;
 const origin = externalUrl ? new URL(externalUrl).origin : null;
 const secureCookie = origin?.startsWith('https://') ? '; Secure' : '';
 const publicPreview = process.env.PUBLIC_PREVIEW === '1';
@@ -197,7 +198,9 @@ function collectionState() {
 async function syncSnapshot() {
   if (!snapshotUrl) return false;
   try {
-    const snapshot = validateSnapshot(JSON.parse(await fetchDocument(snapshotUrl, { headers: { 'Cache-Control': 'no-cache' } })));
+    const url = new URL(snapshotUrl);
+    if (snapshotUrl === githubSnapshot) url.searchParams.set('refresh', String(Math.floor(Date.now() / 60_000)));
+    const snapshot = validateSnapshot(JSON.parse(await fetchDocument(url, { headers: { 'Cache-Control': 'no-cache' } })));
     const current = setting('collection-published');
     if (!current || snapshot.generatedAt > current) {
       const items = snapshot.sources.flatMap(source => source.items);
