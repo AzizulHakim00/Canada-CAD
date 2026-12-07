@@ -1,7 +1,8 @@
+import { mountAssistant } from './assistant.js';
 import { exploreHero, mountUniversities } from './universities.js';
 
 const main = document.querySelector('main');
-const dialog = document.querySelector('dialog');
+const dialog = document.querySelector('#dialog');
 const search = document.querySelector('#query');
 const toast = document.querySelector('#toast');
 const state = {
@@ -19,6 +20,7 @@ let seenUpdates = '';
 try { seenUpdates = localStorage.getItem('cad-seen-updates') ?? ''; } catch {}
 
 const icons = {
+  spark: '<path d="M12 2c.8 5.8 3 8 8 9-5 1-7.2 3.2-8 9-.8-5.8-3-8-8-9 5-1 7.2-3.2 8-9Zm7 13v6m-3-3h6M5 3v4M3 5h4"/>',
   brand: '<path fill="currentColor" stroke="none" d="m12 1 2.1 4.8 2-1.1-.8 6.3 3.2-3.4.5 1.6 3.8-.6-1.1 4 1.7.8-5.8 4.5.6 2.2-5.7-.8.1 4h-1.2l.1-4-5.7.8.6-2.2-5.8-4.5 1.7-.8-1.1-4 3.8.6.5-1.6 3.2 3.4-.8-6.3 2 1.1L12 1Z"/>',
   home: '<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3Z"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6 6-2Z"/>',
@@ -50,6 +52,8 @@ function icon(name) {
 
 for (const element of document.querySelectorAll('[data-icon]')) element.innerHTML = icon(element.dataset.icon);
 for (const element of document.querySelectorAll('.side-nav a')) element.setAttribute('aria-label', element.textContent.trim());
+
+const studyAssistant = mountAssistant(icon);
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => escapeMap[character]);
@@ -368,7 +372,7 @@ async function renderUniversities() {
     if (!response.ok) throw new Error('The map could not be loaded.');
     return response.json();
   })]);
-  if (version === state.version) mountUniversities(main, directory, shapes, state.query);
+  if (version === state.version) mountUniversities(main, directory, shapes, state.query, new URLSearchParams(location.hash.split('?')[1]));
 }
 
 async function renderPrograms() {
@@ -888,6 +892,7 @@ function showError(error) {
 
 async function start() {
   const bootstrap = await api('bootstrap');
+  studyAssistant.setMode(bootstrap.assistantMode);
   Object.assign(state, { me: bootstrap.me, topics: bootstrap.topics, sources: bootstrap.sources,
     collection: bootstrap.collection, aiEnabled: bootstrap.aiEnabled, publicPreview: Boolean(bootstrap.publicPreview), programs: await api('programs') });
   rails();

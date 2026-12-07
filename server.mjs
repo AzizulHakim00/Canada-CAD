@@ -10,6 +10,7 @@ import { aiEnabled, fetchDocument, fetchSource, newsSources, summarizeNews } fro
 import { admissionUpdates, validateSnapshot } from './collection.mjs';
 import { dliSource, institutionKey, programFinder, rankingEdition, rankingSource, regions, universityDirectory, validateDli } from './canada.mjs';
 import { catalogPrograms } from './program-catalog.mjs';
+import { assistantMode, studyAnswer } from './assistant.mjs';
 import irccSeed from './reference/ircc-directory.json' with { type: 'json' };
 
 const deriveKey = promisify(scrypt);
@@ -29,10 +30,13 @@ const programIds = new Set(allPrograms.map(program => program.id));
 const planStages = new Set(['Shortlisted', 'Preparing', 'Submitted', 'Decision received']);
 const maxPostImageSize = 768 * 1024;
 const limits = new Map();
+let assistantRequests = 0;
+let assistantUsage = { date: '', count: 0 };
 const staticFiles = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/assistant.js': ['assistant.js', 'text/javascript; charset=utf-8'],
   '/universities.js': ['universities.js', 'text/javascript; charset=utf-8'],
   '/canada-map.json': ['canada-map.json', 'application/json; charset=utf-8'],
   '/ubc-campus.jpg': ['ubc-campus.jpg', 'image/jpeg']
@@ -338,8 +342,8 @@ function authorise(user) {
   return user.id;
 }
 
-function limit(request, area, count) {
-  const key = area + ':' + request.socket.remoteAddress;
+function limit(request, area, count, identity = request.socket.remoteAddress) {
+  const key = area + ':' + identity;
   const now = Date.now();
   const state = limits.get(key);
   if (!state || state.expires < now) {
@@ -513,6 +517,46 @@ function findPrograms(query, user) {
     (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999'));
 }
 
+async function assistantResponse(request, response, user) {
+  limit(request, 'assistant', 45, 'global');
+  // Render appends the connecting client address to the forwarded chain.
+  const client = process.env.RENDER_EXTERNAL_URL ? request.headers['x-forwarded-for']?.split(',').at(-1)?.trim() : '';
+  limit(request, 'assistant-client', 8, client || request.socket.remoteAddress);
+  const body = await payload(request, 10_000);
+  const message = string(body, 'message', 800, 2);
+  const previous = string(body, 'previous', 800);
+  const province = string(body, 'province', 2);
+  if (province && !regions.some(region => region.code === province)) fail(400, 'Choose a valid province or territory.');
+  const date = currentTime().slice(0, 10);
+  if (assistantUsage.date !== date) assistantUsage = { date, count: 0 };
+  const allowModel = assistantMode() === 'ai' && assistantRequests < 3 && assistantUsage.count < 100;
+  if (allowModel) {
+    assistantRequests++;
+    assistantUsage.count++;
+  }
+  const controller = new AbortController();
+  const disconnect = () => controller.abort();
+  response.once('close', disconnect);
+  try {
+    const catalog = findPrograms(new URLSearchParams(), user).map(program => ({
+      key: institutionKey(program.university), title: program.degree, level: program.level, province: program.province,
+      university: program.university, city: program.city, url: program.url, tags: program.tags,
+      advisor: program.advisor, fit: program.fit, advisorUrl: program.advisorUrl,
+      fundingUrl: program.fundingUrl, tuitionUrl: program.tuitionUrl, tuition: program.tuition,
+      deadline: program.deadline, verified: program.verification?.verified
+    }));
+    const updates = list("SELECT title, url, source, topic, created FROM posts WHERE kind = 'official' ORDER BY created DESC LIMIT 150");
+    const result = await studyAnswer({ message, previous, province }, {
+      allowModel, schools: universities, programs: catalog, updates,
+      topic: text => ['Electromagnetics', 'NLP', 'Privacy', 'Public health', 'Management', 'AI & ML'].find(tag => keywords[tag].test(text))
+    }, controller.signal);
+    if (!controller.signal.aborted) json(response, result);
+  } finally {
+    response.off('close', disconnect);
+    if (allowModel) assistantRequests--;
+  }
+}
+
 async function api(request, response, url) {
   const path = url.pathname;
   const user = publicPreview ? null : sessionUser(request);
@@ -524,6 +568,7 @@ async function api(request, response, url) {
         sources: newsSources.map(sourceState),
         collection: collectionState(),
         aiEnabled: aiEnabled(),
+        assistantMode: assistantMode(),
         publicPreview
       });
     }
@@ -574,6 +619,7 @@ async function api(request, response, url) {
     fail(404, 'Page not found.');
   }
   if (request.method !== 'POST') fail(405, 'Method not allowed.');
+  if (path === '/api/assistant') return assistantResponse(request, response, user);
   if (publicPreview) fail(403, 'This public preview supports browsing only.');
 
   const isAuth = path === '/api/register' || path === '/api/login';
