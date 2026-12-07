@@ -31,13 +31,16 @@ Run a single Node service using `npm start`, an HTTPS endpoint, and persistent s
 |---|---|
 | `PORT` | HTTP port. Defaults to 3000. |
 | `HOST` | Bind address. Defaults to 0.0.0.0. |
-| `PUBLIC_ORIGIN` | Exact public origin, for example `https://grad.example.org`. Enables secure session cookies when HTTPS is used. |
+| `PUBLIC_ORIGIN` | Exact public origin for a custom domain. Render's default HTTPS URL is detected automatically. |
 | `DATABASE_PATH` | File on the persistent volume, for example `/var/data/canada-cad.sqlite`. Defaults to `data/canada-cad.sqlite`. |
+| `PUBLIC_PREVIEW` | Set to 1 to publish a browse-only feed on a host with temporary local storage. |
 | `DISABLE_NEWS_SYNC` | Set to 1 for offline development. |
 | `GROQ_API_KEY` | Optional server-side key for AI briefs. |
 | `GROQ_MODEL` | Optional Groq chat model ID. Set alongside the key to enable briefs. |
 
 Keep regular SQLite backups and retain the persistent volume through redeployments. Public traffic is expected to pass through the host's reverse proxy. Authentication throttling is local to the instance and uses the connection address.
+
+Use `npm run check` for the Render build command and `npm start` for the start command. The HTTP health endpoint is `/healthz`.
 
 An operator can review reports from the database host:
 

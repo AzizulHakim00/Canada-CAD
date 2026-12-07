@@ -10,8 +10,10 @@ import { aiEnabled, fetchSource, newsSources, summarizeNews } from './news.mjs';
 
 const deriveKey = promisify(scrypt);
 const databasePath = resolve(process.env.DATABASE_PATH || 'data/canada-cad.sqlite');
-const origin = process.env.PUBLIC_ORIGIN ? new URL(process.env.PUBLIC_ORIGIN).origin : null;
+const externalUrl = process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_URL;
+const origin = externalUrl ? new URL(externalUrl).origin : null;
 const secureCookie = origin?.startsWith('https://') ? '; Secure' : '';
+const publicPreview = process.env.PUBLIC_PREVIEW === '1';
 const sessionAge = 60 * 60 * 24 * 14;
 const topicSet = new Set(topics);
 const sourceIds = new Set(newsSources.map(source => source.id));
@@ -431,14 +433,15 @@ function findPrograms(query, user) {
 
 async function api(request, response, url) {
   const path = url.pathname;
-  const user = sessionUser(request);
+  const user = publicPreview ? null : sessionUser(request);
   if (request.method === 'GET') {
     if (path === '/api/bootstrap') {
       return json(response, {
         me: user ? privateProfile(user) : null,
         topics,
         sources: newsSources.map(sourceState),
-        aiEnabled: aiEnabled()
+        aiEnabled: aiEnabled(),
+        publicPreview
       });
     }
     if (path === '/api/feed') return json(response, feed(url.searchParams, user));
@@ -481,6 +484,7 @@ async function api(request, response, url) {
     fail(404, 'Page not found.');
   }
   if (request.method !== 'POST') fail(405, 'Method not allowed.');
+  if (publicPreview) fail(403, 'This public preview supports browsing only.');
 
   const isAuth = path === '/api/register' || path === '/api/login';
   limit(request, isAuth ? 'auth' : 'write', isAuth ? 10 : 90);
@@ -613,6 +617,7 @@ const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, as
   response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   try {
     const url = new URL(request.url, 'http://localhost');
+    if (request.method === 'GET' && url.pathname === '/healthz') return json(response, { status: 'ok' });
     if (url.pathname.startsWith('/api/')) return await api(request, response, url);
     const file = Object.hasOwn(staticFiles, url.pathname) && staticFiles[url.pathname];
     if (!file || request.method !== 'GET') return json(response, { error: 'Page not found.' }, 404);

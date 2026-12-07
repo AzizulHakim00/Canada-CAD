@@ -3,7 +3,7 @@ const dialog = document.querySelector('dialog');
 const search = document.querySelector('#query');
 const toast = document.querySelector('#toast');
 const state = {
-  me: null, sources: [], aiEnabled: false, topics: [], programs: [], posts: [], plans: [], page: 'feed', handle: '',
+  me: null, sources: [], aiEnabled: false, publicPreview: false, topics: [], programs: [], posts: [], plans: [], page: 'feed', handle: '',
   mode: 'for-you', topic: '', sourceFilter: '', query: '', openOnly: false, shortlistOnly: false, version: 0, more: false
 };
 const openThreads = new Set();
@@ -119,10 +119,12 @@ function deadlineTile(program) {
 function rails() {
   const following = state.me?.following ?? [];
   const account = document.querySelector('#account');
+  account.hidden = state.publicPreview;
   account.className = state.me ? 'account-avatar' : 'primary';
   account.setAttribute('aria-label', state.me ? 'Your account' : 'Join community');
   account.innerHTML = state.me ? memberAvatar(state.me) : 'Join community';
-  document.querySelector('#sign-in').hidden = Boolean(state.me);
+  document.querySelector('#sign-in').hidden = Boolean(state.me) || state.publicPreview;
+  document.querySelector('.left-action').hidden = state.publicPreview;
   const followingList = document.querySelector('#following');
   followingList.hidden = following.length === 0;
   followingList.innerHTML = '<h2>Followed topics</h2>' +
@@ -156,6 +158,7 @@ function composerTool(action, label, glyph) {
 }
 
 function composer() {
+  if (state.publicPreview) return '<p class="panel composer small">Public preview · Browse official updates, programs, and sources. Community posting is paused.</p>';
   if (!state.me) {
     return `<section class="panel composer"><div class="composer-row">${memberAvatar(null)}
       <div class="composer-field"><button class="guest-invite" data-action="login">Share an update</button>
@@ -282,7 +285,9 @@ function renderFeed(saved = false) {
     '<div class="entries" id="entries" aria-live="polite"><p class="loading">Loading posts…</p></div>' +
     '<button id="load-more" class="secondary show-more" data-action="more" hidden>Load older posts</button>';
   if ((saved || state.mode === 'following') && !state.me) {
-    document.querySelector('#entries').innerHTML = '<p class="panel empty">Sign in to see your personal feed. <button class="text-button" data-action="login">Sign in</button></p>';
+    document.querySelector('#entries').innerHTML = state.publicPreview
+      ? '<p class="panel empty">Open the public Study Feed to browse updates.</p>'
+      : '<p class="panel empty">Sign in to see your personal feed. <button class="text-button" data-action="login">Sign in</button></p>';
     return Promise.resolve();
   }
   return loadFeed();
@@ -381,7 +386,7 @@ async function renderPeople() {
   if (version !== state.version) return;
   document.querySelector('#people-results').innerHTML = people.length ? people.map(person => profileCard(person)).join('') :
     '<section class="panel empty">' + (state.query ? 'No profiles match your search.' : 'Profiles will appear here when members join.') +
-    (state.me || state.query ? '' : ' <button class="text-button" data-action="register">Create a profile</button>') + '</section>';
+    (state.me || state.query || state.publicPreview ? '' : ' <button class="text-button" data-action="register">Create a profile</button>') + '</section>';
 }
 
 async function route() {
@@ -453,6 +458,7 @@ function imageData(file) {
 }
 
 function auth(mode) {
+  if (state.publicPreview) return openDialog('Public preview', '<p>Browse the Study Feed, programs, and sources. Community accounts and posting are paused in this preview.</p>');
   const registering = mode === 'register';
   openDialog(registering ? 'Join Canada-CAD' : 'Sign in', `<form class="dialog-form" data-form="${mode}">
     ${registering ? '<p class="small">Your display name, username, and profile details are public. Your account email stays private.</p><label>Display name<input name="name" autocomplete="name" required minlength="2" maxlength="64"></label><label>Username<input name="handle" autocomplete="username" pattern="[a-zA-Z0-9_]{3,24}" required></label>' : ''}
@@ -839,7 +845,7 @@ function showError(error) {
 async function start() {
   const bootstrap = await api('bootstrap');
   Object.assign(state, { me: bootstrap.me, topics: bootstrap.topics, sources: bootstrap.sources,
-    aiEnabled: bootstrap.aiEnabled, programs: await api('programs') });
+    aiEnabled: bootstrap.aiEnabled, publicPreview: Boolean(bootstrap.publicPreview), programs: await api('programs') });
   rails();
   await route();
 }
