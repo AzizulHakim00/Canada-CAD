@@ -1,0 +1,270 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-07T16:42:17.670Z",
+  "sources": [
+    {
+      "id": "ircc",
+      "status": "checked",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "items": [
+        {
+          "source": "IRCC",
+          "sourceId": "ircc",
+          "tag": "Study permits",
+          "title": "2027 provincial and territorial allocations under the international student cap",
+          "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news/notices/2027-provincial-territorial-allocations-international-student-cap.html",
+          "published": "2026-12-01T00:00:00.000Z",
+          "body": ""
+        }
+      ]
+    },
+    {
+      "id": "educanada",
+      "status": "checked",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "items": [
+        {
+          "source": "EduCanada",
+          "sourceId": "educanada",
+          "tag": "Funding",
+          "title": "Apply today: Canada-China Scholars’ Exchange Program",
+          "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-11-17.aspx?lang=eng",
+          "published": "2026-11-17T00:00:00.000Z",
+          "body": "November 17, 2026 – The 2027 Canada-China Scholars’ Exchange Program (CCSEP) is now accepting applications! Canadian students, faculty, researchers, and mid-career professionals…"
+        },
+        {
+          "source": "EduCanada",
+          "sourceId": "educanada",
+          "tag": "Funding",
+          "title": "Now Open! 2027-28 Faculty Mobility for Partnership Building Program – Expanded to the European Union",
+          "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-10-21.aspx?lang=eng",
+          "published": "2026-10-21T00:00:00.000Z",
+          "body": "October 21, 2026 – The call for applications for the Faculty Mobility for Partnership Building Program (FMPBP) is now open. For the…"
+        },
+        {
+          "source": "EduCanada",
+          "sourceId": "educanada",
+          "tag": "Funding",
+          "title": "Apply now for the Netaji Subhas-ICAR International Fellowship",
+          "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-09-16.aspx?lang=eng",
+          "published": "2026-09-16T00:00:00.000Z",
+          "body": "The Indian Council of Agricultural Research (ICAR) is accepting applications for the Netaji Subhas-ICAR International Fellowship, a prestigious doctoral scholarship program in…"
+        },
+        {
+          "source": "EduCanada",
+          "sourceId": "educanada",
+          "tag": "Funding",
+          "title": "Apply today for the Organization of American States Internship Program",
+          "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-09-01.aspx?lang=eng",
+          "published": "2026-09-01T00:00:00.000Z",
+          "body": "The Organization of American States (OAS) is accepting applications for its Internship Program, offering students and recent graduates a unique opportunity to…"
+        },
+        {
+          "source": "EduCanada",
+          "sourceId": "educanada",
+          "tag": "Funding",
+          "title": "Erasmus Mundus Joint Masters Scholarships available to Canadian students",
+          "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-08-31.aspx?lang=eng",
+          "published": "2026-08-31T00:00:00.000Z",
+          "body": "August 31, 2026 – Are you a Canadian student interested in pursuing a master’s degree abroad beginning in the 2026-27 academic year?…"
+        },
+        {
+          "source": "EduCanada",
+          "sourceId": "educanada",
+          "tag": "Funding",
+          "title": "Registration now open: 45th Model Organization of American States (MOAS) for High Schools",
+          "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-08-19.aspx?lang=eng",
+          "published": "2026-08-19T00:00:00.000Z",
+          "body": "The Organization of American States (OAS) is inviting high schools to register for the 45th Model Organization of American States (MOAS), taking…"
+        },
+        {
+          "source": "EduCanada",
+          "sourceId": "educanada",
+          "tag": "Funding",
+          "title": "Call for Applications: Canadian Indigenous Academic Groups",
+          "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-07-30.aspx?lang=eng",
+          "published": "2026-07-30T00:00:00.000Z",
+          "body": "The Government of Mexico, through the Mexican Agency for International Development Cooperation (AMEXCID), is accepting applications for the 2026 Call for Projects…"
+        },
+        {
+          "source": "EduCanada",
+          "sourceId": "educanada",
+          "tag": "Funding",
+          "title": "Now accepting applications: Flight PS752 Commemorative Scholarship Program",
+          "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-05-12.aspx?lang=eng",
+          "published": "2026-05-12T00:00:00.000Z",
+          "body": "Global Affairs Canada’s Flight PS752 Commemorative Scholarship is accepting applications for the 2026-2027 academic year."
+        },
+        {
+          "source": "EduCanada",
+          "sourceId": "educanada",
+          "tag": "Funding",
+          "title": "Scholarships in Japan for Canadian students",
+          "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-04-29.aspx?lang=eng",
+          "published": "2026-04-29T00:00:00.000Z",
+          "body": "Japan's Ministry of Education, Culture, Sports, Science and Technology (MEXT) is offering scholarships to Canadian students wishing to pursue their studies at…"
+        }
+      ]
+    },
+    {
+      "id": "ubc",
+      "status": "checked",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "items": [
+        {
+          "source": "UBC News",
+          "sourceId": "ubc",
+          "tag": "Research news",
+          "title": "Three UBC researchers win prestigious VinFuture Grand Prize for ocean research",
+          "url": "https://news.ubc.ca/2026/12/three-ubc-researchers-win-prestigious-vinfuture-grand-prize-for-ocean-research/",
+          "published": "2026-12-04T14:55:00.000Z",
+          "body": "Global recognition honours groundbreaking research connecting ocean biodiversity, fisheries, climate change and human well-being."
+        },
+        {
+          "source": "UBC News",
+          "sourceId": "ubc",
+          "tag": "Research news",
+          "title": "17 ways UBC research and innovation advanced knowledge in 2026",
+          "url": "https://news.ubc.ca/2026/12/17-ways-ubc-research-and-innovation-advanced-knowledge-in-2026/",
+          "published": "2026-12-02T16:00:00.000Z",
+          "body": "Here are 17 highlights showing how UBC researchers advanced knowledge, challenged conventional understanding and developed real-world solutions in 2026."
+        },
+        {
+          "source": "UBC News",
+          "sourceId": "ubc",
+          "tag": "Research news",
+          "title": "UBC Applied Science hosts new forum on defence and dual-use research and innovation",
+          "url": "https://news.ubc.ca/2026/11/ubc-applied-science-hosts-new-forum-on-defence-and-dual-use-research-and-innovation/",
+          "published": "2026-11-30T21:55:00.000Z",
+          "body": "The new Canada West Defence and Dual-Use Research and Innovation Forum aims to connect researchers with industry, government and defence partners to…"
+        }
+      ]
+    }
+  ],
+  "programs": [
+    {
+      "id": "alberta-cs",
+      "fingerprint": null,
+      "checked": null,
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "deadline": null,
+      "intake": "Fall 2027",
+      "changedAt": null,
+      "change": null,
+      "status": "retry"
+    },
+    {
+      "id": "mcgill-cs",
+      "fingerprint": "4976052877a655fd64b4f12a716adebb12e0567dce73736b25438cc2ba852255",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "deadline": null,
+      "intake": "Fall 2027",
+      "changedAt": null,
+      "change": null,
+      "status": "checked"
+    },
+    {
+      "id": "manitoba-ece",
+      "fingerprint": "c4ece7fa9647aabedc4ca736c887af1961e7b0fb7302f587a7f258ebb7130efc",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "deadline": null,
+      "intake": "Fall 2027",
+      "changedAt": null,
+      "change": null,
+      "status": "checked"
+    },
+    {
+      "id": "sfu-cs",
+      "fingerprint": "1d249b446ef71fc02d175a65bca0c7d664507f78a7c5c3f702f2ef24c8097980",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "deadline": null,
+      "intake": "Fall 2027",
+      "changedAt": null,
+      "change": null,
+      "status": "checked"
+    },
+    {
+      "id": "waterloo-ece",
+      "fingerprint": "e36054395d87e832e013e97f4393d2e47c11ef5023443c84e953d30420d4f8ef",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "deadline": null,
+      "intake": "Fall 2027",
+      "changedAt": null,
+      "change": null,
+      "status": "checked"
+    },
+    {
+      "id": "ubc-cs",
+      "fingerprint": "b39ec1a148aa365d3989ac198273471209136a9c8adbce23d42997497946c4a6",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "deadline": "2026-12-15",
+      "intake": "Fall 2027",
+      "changedAt": null,
+      "change": null,
+      "status": "checked"
+    },
+    {
+      "id": "dalhousie-cs",
+      "fingerprint": "30befe9f7b36cc0df9f84f35dbe0b41a41013feab1a7d2373194e4cc97ec78a3",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "deadline": null,
+      "intake": "Fall 2027",
+      "changedAt": null,
+      "change": null,
+      "status": "checked"
+    },
+    {
+      "id": "calgary-ece",
+      "fingerprint": "f53023d466fcf6eadb1758071fb1e4a999fa4d2d6832cd325dee27ca15b7f65c",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "deadline": null,
+      "intake": "Fall 2027",
+      "changedAt": null,
+      "change": null,
+      "status": "checked"
+    },
+    {
+      "id": "saskatchewan-mph",
+      "fingerprint": "97dd45c84546c0c0f688f02e475f57594053f7154c73b70dc883f8efb6129473",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "deadline": "2027-02-01",
+      "intake": "Fall 2027",
+      "changedAt": null,
+      "change": null,
+      "status": "checked"
+    },
+    {
+      "id": "waterloo-health",
+      "fingerprint": "69a15e0c6cbcf24f199d7d4a10a5e49b115b9262419f34d63344707de46efe24",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "deadline": null,
+      "intake": "Fall 2027",
+      "changedAt": null,
+      "change": null,
+      "status": "checked"
+    },
+    {
+      "id": "concordia-management",
+      "fingerprint": "163c8d7bc524c83d73ca7dbcbe4d7d315ab43fd27d37a590902099150d0cdfa4",
+      "checked": "2026-12-07T16:42:17.670Z",
+      "attempted": "2026-12-07T16:42:17.670Z",
+      "deadline": null,
+      "intake": "Fall 2027",
+      "changedAt": null,
+      "change": null,
+      "status": "checked"
+    }
+  ]
+}
