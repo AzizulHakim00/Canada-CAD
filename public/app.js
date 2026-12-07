@@ -1,0 +1,650 @@
+const main = document.querySelector('main');
+const dialog = document.querySelector('dialog');
+const search = document.querySelector('#query');
+const toast = document.querySelector('#toast');
+const state = {
+  me: null, topics: [], programs: [], posts: [], plans: [], page: 'feed', handle: '',
+  mode: 'all', topic: '', query: '', openOnly: false, shortlistOnly: false, version: 0, more: false
+};
+const openThreads = new Set();
+const planStages = ['Shortlisted', 'Preparing', 'Submitted', 'Decision received'];
+const dates = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const dateParts = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const escapeMap = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+let toastTimer;
+
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => escapeMap[character]);
+}
+
+function initial(name = '?') {
+  return [...name.trim()][0]?.toUpperCase() || '?';
+}
+
+function formatDate(value) {
+  return dates.format(new Date(value));
+}
+
+function notify(message) {
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toast.hidden = false;
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 4200);
+}
+
+async function api(path, body) {
+  const response = await fetch('/api/' + path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'The request failed.');
+  return data;
+}
+
+function link(url, label, className = '') {
+  return '<a class="' + className + ' external" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>';
+}
+
+function tag(topic) {
+  return '<button type="button" class="tag" data-action="topic" data-topic="' + esc(topic) + '">' + esc(topic) + '</button>';
+}
+
+function hero(title, description) {
+  return '<section class="hero"><h1>' + esc(title) + '</h1><p>' + esc(description) + '</p></section>';
+}
+
+function deadlineTile(program) {
+  const parts = Object.fromEntries(dateParts.formatToParts(new Date(program.deadline + 'T12:00:00Z')).map(part => [part.type, part.value]));
+  return `<div class="deadline">
+    <div class="date" aria-hidden="true"><small>${esc(parts.month)}</small>${esc(parts.day)}</div>
+    <div>${link(program.url, program.university)}<div class="small">${esc(formatDate(program.deadline))}</div></div>
+  </div>`;
+}
+
+function rails() {
+  const following = state.me?.following ?? [];
+  document.querySelector('#account').textContent = state.me ? '@' + state.me.handle : 'Join community';
+  document.querySelector('#following').innerHTML = following.length
+    ? following.map(topic => '<button class="text-button followed" data-action="topic" data-topic="' + esc(topic) + '"># ' + esc(topic) + '</button>').join('')
+    : '<p class="small">Follow topics to customize your feed.</p>';
+  document.querySelector('#topics').innerHTML = '<h2>Explore topics</h2>' + state.topics.map(topic => {
+    const active = following.includes(topic);
+    return `<div class="topic-row">${tag(topic)}
+      <button class="text-button" data-action="follow" data-topic="${esc(topic)}" aria-pressed="${active}">${active ? 'Following' : 'Follow'}</button>
+    </div>`;
+  }).join('');
+  const upcoming = state.programs.filter(program => !program.closed).sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 3);
+  document.querySelector('#deadlines').innerHTML = '<h2>Upcoming deadlines</h2>' + (upcoming.length
+    ? '<div class="rail-list">' + upcoming.map(deadlineTile).join('') + '</div>'
+    : '<p class="small">Browse the directory for published dates.</p>') +
+    '<a href="#opportunities" class="more">View opportunities →</a>';
+  const source = state.source;
+  const sourceNote = source?.status === 'up_to_date'
+    ? 'IRCC checked ' + formatDate(source.checked)
+    : source?.status === 'retry_pending'
+      ? source.checked ? 'IRCC refresh pending. Last checked ' + formatDate(source.checked) + '.' : 'IRCC refresh pending. Showing sourced entries.'
+      : 'Showing sourced entries.';
+  document.querySelector('#source-status').textContent = sourceNote;
+  document.querySelector('#source-status').className = 'small';
+}
+
+function composer() {
+  if (!state.me) {
+    return `<section class="panel composer guest"><div><strong>Join the conversation</strong>
+      <p class="small">Ask a question, share an opportunity, or exchange application tips.</p></div>
+      <button class="secondary" data-action="register">Join free</button></section>`;
+  }
+  return `<form id="composer" class="panel composer" data-form="post">
+    <label>Share an update<textarea name="body" rows="2" required maxlength="1600" placeholder="What would help other applicants today?"></textarea></label>
+    <div class="composer-actions">
+      <select name="topic" aria-label="Post topic">${state.topics.map(topic => '<option>' + esc(topic) + '</option>').join('')}</select>
+      <button type="submit" class="primary">Publish</button>
+    </div>
+  </form>`;
+}
+
+function card(post) {
+  const official = post.kind === 'official';
+  const name = official ? post.source : post.author;
+  const role = official
+    ? '<strong>' + esc(name) + '</strong> <span class="badge">Official source</span>'
+    : '<a href="#people/' + esc(post.handle) + '">' + esc(name) + '</a> <span class="small">@' + esc(post.handle) + '</span>';
+  return `<article class="panel entry" id="post-${post.id}">
+    <div class="entry-top">
+      <div class="avatar ${official ? 'official' : ''}" aria-hidden="true">${official ? '✦' : esc(initial(name))}</div>
+      <div class="entry-author"><div class="meta">${role}</div><time class="small" datetime="${esc(post.created)}">${formatDate(post.created)}</time></div>
+      ${tag(post.topic)}
+    </div>
+    ${post.title ? '<h2>' + esc(post.title) + '</h2>' : ''}
+    <p class="entry-body">${esc(post.body)}</p>
+    ${post.url ? link(post.url, 'Read official update', 'source-link') : ''}
+    <div class="entry-controls">
+      <button class="text-button" data-action="like" data-id="${post.id}" aria-pressed="${Boolean(post.liked)}">${post.liked ? '♥' : '♡'} Like <span>${post.likes}</span></button>
+      <button class="text-button" data-action="thread" data-id="${post.id}" aria-expanded="false" aria-controls="thread-${post.id}">${post.replies} ${post.replies === 1 ? 'reply' : 'replies'}</button>
+      <button class="text-button" data-action="save" data-id="${post.id}" aria-pressed="${Boolean(post.saved)}">${post.saved ? 'Saved' : 'Save'}</button>
+      <button class="text-button" data-action="share" data-id="${post.id}">Share</button>
+      ${post.owned ? '<button class="text-button" data-action="delete" data-id="' + post.id + '">Delete</button>' : ''}
+      ${!official && !post.owned ? '<button class="text-button" data-action="report" data-id="' + post.id + '">Report</button>' : ''}
+    </div>
+    <div class="thread" id="thread-${post.id}" hidden></div>
+  </article>`;
+}
+
+function feedQuery(offset = 0) {
+  return 'feed?' + new URLSearchParams({
+    mode: state.page === 'saved' ? 'saved' : state.mode, topic: state.topic, q: state.query, offset
+  });
+}
+
+function renderEntries() {
+  const container = document.querySelector('#entries');
+  if (!container) return;
+  const message = state.page === 'saved' ? 'Save a post to find it here later.' : 'No posts match this view.';
+  container.innerHTML = state.posts.length ? state.posts.map(card).join('') : '<p class="panel empty">' + message + '</p>';
+  document.querySelector('#new-posts').hidden = true;
+  document.querySelector('#load-more').hidden = !state.more;
+  for (const id of openThreads) if (document.querySelector('#thread-' + id)) loadThread(id).catch(error => notify(error.message));
+}
+
+async function loadFeed(append = false) {
+  const version = ++state.version;
+  if (state.page === 'post') {
+    const post = await api('posts/' + encodeURIComponent(state.handle));
+    if (version !== state.version) return;
+    state.posts = [post];
+    state.more = false;
+    renderEntries();
+    return;
+  }
+  const data = await api(feedQuery(append ? state.posts.length : 0));
+  if (version !== state.version) return;
+  const previous = append ? new Set(state.posts.map(post => post.id)) : new Set();
+  state.posts = (append ? state.posts : []).concat(data.items.filter(post => !previous.has(post.id)));
+  state.more = data.more;
+  renderEntries();
+}
+
+function renderSharedPost() {
+  main.innerHTML = '<div class="filters"><a href="#feed">← Back to feed</a></div>' +
+    '<div class="entries" id="entries" aria-live="polite"><p class="loading">Loading post…</p></div>' +
+    '<button id="new-posts" hidden></button><button id="load-more" hidden></button>';
+  openThreads.add(state.handle);
+  return loadFeed();
+}
+
+function renderFeed(saved = false) {
+  const tabs = [['all', 'All updates'], ['official', 'Official'], ['community', 'Community'], ['following', 'Following'], ['saved', 'Saved']];
+  main.innerHTML = (saved
+    ? hero('Saved posts', 'Return to the updates and discussions you bookmarked.')
+    : hero('Canadian graduate studies', 'Find programs, follow official updates, and talk with other applicants.')) +
+    (saved ? '' : composer() + '<div class="tabs" aria-label="Feed filters">' + tabs.map(([mode, label]) =>
+      '<button type="button" data-action="mode" data-mode="' + mode + '" aria-pressed="' + (state.mode === mode) + '">' + label + '</button>').join('') +
+      '<button type="button" data-action="topics">Topics</button></div>') +
+    (state.topic ? '<div class="filters"><span class="small">Topic ' + esc(state.topic) + '</span><button class="text-button" data-action="clear-topic">Clear topic</button></div>' : '') +
+    '<button id="new-posts" class="secondary new-posts" data-action="refresh" hidden>Show new updates</button>' +
+    '<div class="entries" id="entries" aria-live="polite"><p class="loading">Loading posts…</p></div>' +
+    '<button id="load-more" class="secondary show-more" data-action="more" hidden>Load older posts</button>';
+  if ((saved || state.mode === 'following') && !state.me) {
+    document.querySelector('#entries').innerHTML = '<p class="panel empty">Sign in to see your personal feed. <button class="text-button" data-action="login">Sign in</button></p>';
+    return Promise.resolve();
+  }
+  return loadFeed();
+}
+
+function programCard(program) {
+  const why = [...new Set([...program.matched, ...program.interests])];
+  const plan = state.plans.find(item => item.program_id === program.id);
+  return `<article class="panel program">
+    <div class="meta"><span class="small">${esc(program.city)}</span>${program.closed ? '<span class="badge">Published date passed</span>' : ''}</div>
+    <h2>${esc(program.university)}</h2>
+    <h3>${esc(program.degree)}</h3>
+    <div class="small"><strong>${esc(formatDate(program.deadline))}</strong> · ${esc(program.deadlineBasis)}</div>
+    <p>${esc(program.summary)}</p>
+    ${program.advisor ? '<p class="small"><strong>Supervisor lead</strong> ' + link(program.advisorUrl, program.advisor) + ' · ' + esc(program.fit) + ' Recruiting status unconfirmed.</p>' : ''}
+    ${program.tuition ? '<p class="small"><strong>Tuition</strong> ' + esc(program.tuition) + '</p>' : ''}
+    ${why.length ? '<p class="small"><strong>Matching topics</strong> ' + esc(why.join(', ')) + '</p>' : ''}
+    <div class="tags">${program.tags.map(tag).join('')}</div>
+    <div class="program-links">${link(program.url, 'Program details')}
+      ${program.tuitionUrl ? link(program.tuitionUrl, 'Tuition schedule') : ''}
+      ${program.fundingUrl ? link(program.fundingUrl, 'Funding information') : ''}
+    </div>
+    <div class="program-links">
+      <button class="secondary" data-action="plan" data-id="${esc(program.id)}">${plan ? esc(plan.stage) + ' · Open plan' : 'Plan application'}</button>
+    </div>
+  </article>`;
+}
+
+async function loadPrograms() {
+  const version = ++state.version;
+  const [programs, plans] = await Promise.all([
+    api('programs?' + new URLSearchParams({ q: state.query, open: Number(state.openOnly) })),
+    state.me ? api('plans') : []
+  ]);
+  if (version !== state.version) return;
+  state.plans = plans;
+  const visible = state.shortlistOnly ? programs.filter(program => plans.some(plan => plan.program_id === program.id)) : programs;
+  document.querySelector('#program-results').innerHTML = visible.length
+    ? visible.map(programCard).join('')
+    : '<p class="panel empty">' + (state.shortlistOnly ? 'No saved applications match these filters.' :
+      'No matches in the current directory. Try a topic such as privacy, NLP, funding, or antenna design.') + '</p>';
+}
+
+function renderPrograms() {
+  main.innerHTML = hero('Find graduate opportunities', 'Explore thesis programs, funding sources, and potential supervisors across Canada.') +
+    `<form class="panel match-form" data-form="match">
+      <label for="research-query">Search the opportunity directory</label>
+      <div class="match-row"><input id="research-query" name="query" placeholder="Try federated learning, NLP, or antenna design" maxlength="150" value="${esc(state.query)}"><button type="submit" class="primary">Find matches</button></div>
+      <label class="check"><input type="checkbox" name="open" ${state.openOnly ? 'checked' : ''}> Hide programs whose published date has passed</label>
+      ${state.me ? '<label class="check"><input type="checkbox" name="shortlist" ' + (state.shortlistOnly ? 'checked' : '') + '> My shortlist only</label>' : ''}
+      <p class="small">Fall 2027 starter directory · ${link('https://www.educanada.ca/programs-programmes/index.aspx?lang=eng', 'Browse EduCanada')}</p>
+    </form><div id="program-results" class="entries" aria-live="polite"><p class="loading">Loading opportunities…</p></div>`;
+  return loadPrograms();
+}
+
+function profileCard(person, single = false) {
+  const isOwn = state.me?.handle === person.handle;
+  return `<article class="panel profile">
+    <div class="profile-top"><div class="avatar" aria-hidden="true">${esc(initial(person.name))}</div><div>
+      <h2>${single ? esc(person.name) : '<a href="#people/' + esc(person.handle) + '">' + esc(person.name) + '</a>'}</h2>
+      <div class="small">@${esc(person.handle)}${person.affiliation ? ' · ' + esc(person.affiliation) : ''}</div>
+    </div></div>
+    ${person.bio ? '<p class="profile-bio">' + esc(person.bio) + '</p>' : ''}
+    ${person.intake ? '<p class="small"><strong>Target intake</strong> ' + esc(person.intake) + '</p>' : ''}
+    ${person.interests.length ? '<div class="tags">' + person.interests.map(tag).join('') + '</div>' : ''}
+    ${single && isOwn ? '<div class="program-links"><button class="secondary" data-action="edit">Edit profile</button></div>' : ''}
+  </article>`;
+}
+
+async function renderPeople() {
+  const version = ++state.version;
+  main.innerHTML = hero('Graduate studies community', 'Meet applicants and researchers with shared interests.') +
+    '<div id="people-results" class="entries" aria-live="polite"><p class="loading">Loading profiles…</p></div>';
+  if (state.handle) {
+    const person = await api('members/' + encodeURIComponent(state.handle));
+    if (version === state.version) document.querySelector('#people-results').innerHTML = profileCard(person, true);
+    return;
+  }
+  const people = await api('members?' + new URLSearchParams({ q: state.query }));
+  if (version !== state.version) return;
+  document.querySelector('#people-results').innerHTML = people.length ? people.map(person => profileCard(person)).join('') :
+    '<section class="panel empty">' + (state.query ? 'No profiles match your search.' : 'Profiles will appear here when members join.') +
+    (state.me || state.query ? '' : ' <button class="text-button" data-action="register">Create a profile</button>') + '</section>';
+}
+
+async function route() {
+  ++state.version;
+  const [value, handle = ''] = location.hash.slice(1).split('/');
+  const page = ['opportunities', 'people', 'saved', 'post'].includes(value) ? value : 'feed';
+  if (state.page !== page || state.handle !== handle) {
+    state.query = '';
+    search.value = '';
+  }
+  state.page = page;
+  state.handle = handle;
+  main.setAttribute('aria-busy', 'true');
+  search.placeholder = page === 'opportunities' ? 'Search opportunities' : page === 'people' ? 'Search for members' : 'Search posts';
+  search.disabled = Boolean(handle);
+  for (const item of document.querySelectorAll('[data-nav]')) {
+    if (item.dataset.nav === page) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  }
+  try {
+    if (page === 'opportunities') await renderPrograms();
+    else if (page === 'people') await renderPeople();
+    else if (page === 'post') await renderSharedPost();
+    else await renderFeed(page === 'saved');
+  } finally {
+    main.setAttribute('aria-busy', 'false');
+  }
+}
+
+function openDialog(title, content) {
+  dialog.innerHTML = '<div class="dialog-head"><h2 id="dialog-title">' + esc(title) +
+    '</h2><button class="text-button" data-action="close" aria-label="Close dialog">✕</button></div>' + content;
+  if (!dialog.open) dialog.showModal();
+}
+
+function auth(mode) {
+  const registering = mode === 'register';
+  openDialog(registering ? 'Join Canada-CAD' : 'Sign in', `<form class="dialog-form" data-form="${mode}">
+    ${registering ? '<p class="small">Your display name, username, and profile details are public. Your account email stays private.</p><label>Display name<input name="name" autocomplete="name" required minlength="2" maxlength="64"></label><label>Username<input name="handle" autocomplete="username" pattern="[a-zA-Z0-9_]{3,24}" required></label>' : ''}
+    <label>Email<input name="email" autocomplete="email" type="email" required maxlength="254"></label>
+    <label>Password<input name="password" type="password" required minlength="10" maxlength="128" autocomplete="${registering ? 'new-password' : 'current-password'}"></label>
+    <p class="form-error" role="alert"></p>
+    <button type="submit" class="primary">${registering ? 'Create account' : 'Sign in'}</button>
+  </form><button class="text-button" data-action="${registering ? 'login' : 'register'}">${registering ? 'Already a member? Sign in' : 'New here? Create an account'}</button>`);
+}
+
+function editProfile() {
+  const me = state.me;
+  openDialog('Edit research profile', `<form class="dialog-form" data-form="profile">
+    <p class="small">These details appear on your public profile.</p>
+    <label>Display name<input name="name" value="${esc(me.name)}" maxlength="64" minlength="2" required></label>
+    <label>University or affiliation<input name="affiliation" value="${esc(me.affiliation)}" maxlength="100"></label>
+    <label>Target intake<input name="intake" value="${esc(me.intake)}" placeholder="Fall 2027" maxlength="36"></label>
+    <label>Bio and research interests<textarea name="bio" rows="3" maxlength="420">${esc(me.bio)}</textarea></label>
+    <fieldset><legend>Interest topics</legend>${state.topics.map(topic =>
+      '<label class="check"><input type="checkbox" name="interests" value="' + esc(topic) + '" ' + (me.interests.includes(topic) ? 'checked' : '') + '>' + esc(topic) + '</label>').join('')}</fieldset>
+    <p class="form-error" role="alert"></p>
+    <button type="submit" class="primary">Save profile</button>
+  </form>`);
+}
+
+function openPlan(id) {
+  const program = state.programs.find(item => item.id === id);
+  if (!program) return;
+  const plan = state.plans.find(item => item.program_id === id);
+  openDialog(program.university, `<form class="dialog-form" data-form="plan" data-id="${esc(id)}">
+    <p class="small">${esc(program.degree)} · Private application plan</p>
+    <label for="plan-stage">Stage</label><select id="plan-stage" name="stage">${planStages.map(stage =>
+      '<option ' + (plan?.stage === stage ? 'selected' : '') + '>' + esc(stage) + '</option>').join('')}</select>
+    <label>Application notes<textarea name="notes" rows="3" maxlength="2000" placeholder="References, transcript, test scores, and next steps">${esc(plan?.notes)}</textarea></label>
+    <label>Outreach draft<textarea name="draft" rows="5" maxlength="4000">${esc(plan?.draft)}</textarea></label>
+    ${program.advisor ? '<button type="button" class="secondary" data-action="draft" data-id="' + esc(id) + '">Fill email template</button>' : ''}
+    <p class="form-error" role="alert"></p>
+    <div class="match-row"><button class="primary" type="submit">Save plan</button>
+      ${plan ? '<button type="button" class="text-button" data-action="remove-plan" data-id="' + esc(id) + '">Remove plan</button>' : ''}
+    </div>
+  </form>`);
+}
+
+function emailTemplate(program) {
+  const title = program.advisor.split(' ').at(-1);
+  const intake = state.me.intake || 'Fall 2027';
+  const affiliation = state.me.affiliation ? ' at ' + state.me.affiliation : '';
+  return [
+    'Subject: ' + intake + ' research supervision inquiry',
+    '',
+    'Dear Professor ' + title + ',',
+    '',
+    'My name is ' + state.me.name + affiliation + '. I am considering the ' +
+      program.degree.replace(' · Thesis', '') + ' at ' + program.university + ' for ' + intake + '.',
+    '',
+    'I am interested in your research in the following area: ' + program.fit +
+      ' [Name a paper you have read and explain how it connects to a specific project or result of yours.]',
+    '',
+    'Are you considering new master’s students for this intake? I would be happy to share my CV and a short research summary.',
+    '',
+    'Best regards,',
+    state.me.name
+  ].join('\n');
+}
+
+function requireMember() {
+  if (state.me) return true;
+  auth('login');
+  return false;
+}
+
+async function loadThread(id) {
+  const container = document.querySelector('#thread-' + id);
+  if (!container) return;
+  const replies = await api('posts/' + id + '/replies');
+  if (!openThreads.has(id) || !container.isConnected) return;
+  container.hidden = false;
+  container.closest('article').querySelector('[data-action="thread"]').setAttribute('aria-expanded', 'true');
+  container.innerHTML = replies.map(reply => `<div class="reply">
+    <a href="#people/${esc(reply.handle)}"><strong>${esc(reply.name)}</strong></a> <time class="small" datetime="${esc(reply.created)}">${formatDate(reply.created)}</time>
+    <p>${esc(reply.body)}</p>
+    ${reply.owned ? '<button class="text-button" data-action="delete-reply" data-id="' + reply.id + '" data-post="' + id + '">Delete reply</button>' : ''}
+  </div>`).join('') + (replies.length ? '' : '<p class="small">No replies yet.</p>') + (state.me
+    ? '<form class="reply-form" data-form="reply" data-id="' + id + '"><label>Your reply<textarea name="body" required rows="2" maxlength="700"></textarea></label><button class="secondary" type="submit">Reply</button></form>'
+    : '<button class="text-button" data-action="login">Sign in to reply</button>');
+}
+
+async function action(button) {
+  const { action: name, id, topic, mode, post } = button.dataset;
+  if (name === 'register' || name === 'login') return auth(name);
+  if (name === 'close') return dialog.close();
+  if (name === 'edit') return editProfile();
+  if (name === 'topics') {
+    openDialog('Explore topics', document.querySelector('#topics').innerHTML.replace('<h2>Explore topics</h2>', ''));
+    return;
+  }
+  if (name === 'share') {
+    const url = location.origin + '/#post/' + id;
+    try {
+      await navigator.clipboard.writeText(url);
+      notify('Post link copied.');
+    } catch {
+      openDialog('Share post', '<label>Post link <input readonly value="' + esc(url) + '"></label>');
+      dialog.querySelector('input').select();
+    }
+    return;
+  }
+  if (name === 'compose') {
+    if (!requireMember()) return;
+    if (state.page !== 'feed') {
+      location.hash = 'feed';
+      await route();
+    }
+    document.querySelector('#composer textarea')?.focus();
+    return;
+  }
+  if (name === 'topic' || name === 'clear-topic') {
+    if (dialog.open) dialog.close();
+    state.topic = name === 'topic' ? topic : '';
+    state.mode = 'all';
+    if (state.page !== 'feed') location.hash = 'feed';
+    else await renderFeed();
+    return;
+  }
+  if (name === 'mode') {
+    if (mode === 'saved') { location.hash = 'saved'; return; }
+    state.mode = mode;
+    state.topic = '';
+    return renderFeed();
+  }
+  if (name === 'thread') {
+    if (openThreads.delete(id)) {
+      document.querySelector('#thread-' + id).hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    openThreads.add(id);
+    return loadThread(id);
+  }
+  if (name === 'refresh' || name === 'more') return loadFeed(name === 'more');
+
+  if (!requireMember()) return;
+  if (name === 'plan') return openPlan(id);
+  if (name === 'draft') {
+    const field = dialog.querySelector('[name="draft"]');
+    if (field.value.trim()) {
+      notify('Clear your current draft to fill in the template.');
+      return;
+    }
+    field.value = emailTemplate(state.programs.find(program => program.id === id));
+    field.focus();
+    return;
+  }
+  if (name === 'remove-plan') {
+    await api('plans/' + id, { remove: true });
+    dialog.close();
+    await loadPrograms();
+    notify('Application plan removed.');
+    return;
+  }
+  if (name === 'follow') {
+    state.me = await api('follow', { topic, active: button.getAttribute('aria-pressed') !== 'true' });
+    rails();
+    button.setAttribute('aria-pressed', state.me.following.includes(topic));
+    button.textContent = state.me.following.includes(topic) ? 'Following' : 'Follow';
+    if (state.mode === 'following' && state.page === 'feed') await loadFeed();
+    return;
+  }
+  if (name === 'logout') {
+    await api('logout', {});
+    state.me = null;
+    state.shortlistOnly = false;
+    dialog.close();
+    rails();
+    return route();
+  }
+  if (name === 'delete' || name === 'delete-reply' || name === 'report') {
+    const report = name === 'report';
+    const title = report ? 'Report post' : name === 'delete' ? 'Delete post?' : 'Delete reply?';
+    openDialog(title, `<form class="dialog-form" data-form="${name}" data-id="${id}" data-post="${post || ''}">
+      ${report ? '<label>Reason<textarea name="reason" rows="3" required minlength="8" maxlength="320"></textarea></label>' : '<p>This removes your contribution from the conversation.</p>'}
+      <p class="form-error" role="alert"></p>
+      <button class="primary" type="submit">${report ? 'Send report' : 'Confirm deletion'}</button>
+    </form>`);
+    return;
+  }
+  if (name === 'like' || name === 'save') {
+    const active = button.getAttribute('aria-pressed') !== 'true';
+    await api('posts/' + id + '/' + name, { active });
+    const entry = state.posts.find(item => item.id === Number(id));
+    if (!entry || (name === 'save' && state.page === 'saved')) return loadFeed();
+    if (name === 'like') {
+      entry.likes += active ? 1 : -1;
+      entry.liked = active;
+      button.textContent = (active ? '♥' : '♡') + ' Like ' + entry.likes;
+    } else {
+      entry.saved = active;
+      button.textContent = active ? 'Saved' : 'Save';
+    }
+    button.setAttribute('aria-pressed', active);
+  }
+}
+
+async function submit(form) {
+  const { form: name, id, post } = form.dataset;
+  const data = new FormData(form);
+  const body = Object.fromEntries(data);
+  const submitButton = form.querySelector('button[type="submit"]');
+  if (submitButton) submitButton.disabled = true;
+  const errorLabel = form.querySelector('.form-error');
+  if (errorLabel) errorLabel.textContent = '';
+  try {
+    if (name === 'register' || name === 'login' || name === 'profile') {
+      if (name === 'profile') body.interests = data.getAll('interests');
+      state.me = await api(name, body);
+      rails();
+      if (name === 'register') {
+        await route();
+        editProfile();
+        return;
+      }
+      dialog.close();
+      if (name === 'profile') {
+        if (location.hash === '#people/' + state.me.handle) await route();
+        else location.hash = 'people/' + state.me.handle;
+        notify('Profile saved.');
+      } else {
+        await route();
+        notify('Signed in.');
+      }
+    }
+    if (name === 'post') {
+      await api('posts', body);
+      form.reset();
+      state.mode = 'all';
+      state.topic = '';
+      state.query = '';
+      search.value = '';
+      await renderFeed();
+      notify('Post published.');
+    }
+    if (name === 'reply') {
+      await api('posts/' + id + '/replies', body);
+      form.reset();
+      await loadFeed();
+    }
+    if (name === 'delete' || name === 'report' || name === 'delete-reply') {
+      const endpoint = name === 'delete-reply' ? 'replies/' + id + '/delete' : 'posts/' + id + '/' + name;
+      await api(endpoint, body);
+      dialog.close();
+      if (name === 'delete') openThreads.delete(id);
+      if (name === 'delete-reply') openThreads.add(post);
+      if (name === 'delete' && state.page === 'post') location.hash = 'feed';
+      else if (name !== 'report') await loadFeed();
+      notify(name === 'report' ? 'Report sent.' : 'Removed.');
+    }
+    if (name === 'match') {
+      state.query = body.query.trim();
+      search.value = state.query;
+      state.openOnly = body.open === 'on';
+      state.shortlistOnly = body.shortlist === 'on';
+      await loadPrograms();
+    }
+    if (name === 'plan') {
+      await api('plans/' + id, body);
+      dialog.close();
+      await loadPrograms();
+      notify('Private application plan saved.');
+    }
+  } catch (error) {
+    if (errorLabel) errorLabel.textContent = error.message;
+    else notify(error.message);
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+  }
+}
+
+document.addEventListener('click', async event => {
+  const button = event.target.closest('button[data-action]');
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  try { await action(button); }
+  catch (error) { notify(error.message); }
+  finally { button.disabled = false; }
+});
+
+document.addEventListener('submit', event => {
+  if (!event.target.matches('[data-form]')) return;
+  event.preventDefault();
+  submit(event.target);
+});
+
+document.querySelector('#account').addEventListener('click', () => {
+  if (!state.me) return auth('register');
+  openDialog('Your account', '<div class="dialog-form"><a href="#people/' + esc(state.me.handle) +
+    '" data-profile-link>View public profile</a><button class="secondary" data-action="edit">Edit profile</button>' +
+    '<a href="#saved" data-profile-link>Saved posts</a><button class="secondary" data-action="logout">Sign out</button></div>');
+  for (const link of dialog.querySelectorAll('[data-profile-link]')) link.addEventListener('click', () => dialog.close());
+});
+
+document.querySelector('#site-search').addEventListener('submit', event => {
+  event.preventDefault();
+  state.query = search.value.trim();
+  route().catch(showError);
+});
+
+document.querySelector('.skip').addEventListener('click', event => {
+  event.preventDefault();
+  main.focus();
+});
+
+function showError(error) {
+  main.setAttribute('aria-busy', 'false');
+  main.innerHTML = '<p class="panel empty">' + esc(error.message) + '</p>';
+}
+
+async function start() {
+  const bootstrap = await api('bootstrap');
+  Object.assign(state, { me: bootstrap.me, topics: bootstrap.topics, source: bootstrap.source, programs: await api('programs') });
+  rails();
+  await route();
+}
+
+window.addEventListener('hashchange', () => route().catch(showError));
+start().catch(showError);
+
+setInterval(async () => {
+  if (document.hidden || state.page !== 'feed' || state.mode === 'following' && !state.me) return;
+  const version = state.version;
+  try {
+    const [fresh, bootstrap] = await Promise.all([api(feedQuery()), api('bootstrap')]);
+    if (version !== state.version) return;
+    if (JSON.stringify(state.source) !== JSON.stringify(bootstrap.source)) {
+      state.source = bootstrap.source;
+      rails();
+    }
+    const currentIds = new Set(state.posts.slice(0, 25).map(item => item.id));
+    const newPosts = document.querySelector('#new-posts');
+    if (newPosts && fresh.items.some(item => !currentIds.has(item.id))) newPosts.hidden = false;
+  } catch {
+    // Retain the last successful feed while this tab is offline.
+  }
+}, 30_000);

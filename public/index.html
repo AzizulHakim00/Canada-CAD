@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Canada-CAD is a community for discovering Canadian graduate programs, funding and research opportunities.">
+  <title>Canada-CAD · Canadian graduate studies community</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="top">
+    <div class="top-inner">
+      <a href="#feed" class="brand"><span class="brand-icon" aria-hidden="true">✦</span><span>Canada<span class="brand-accent">-CAD</span></span></a>
+      <nav class="top-nav" aria-label="Main navigation">
+        <a href="#feed" data-nav="feed">Feed</a>
+        <a href="#opportunities" data-nav="opportunities">Opportunities</a>
+        <a href="#people" data-nav="people">People</a>
+      </nav>
+      <button class="top-account" id="account" type="button">Join community</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="left" aria-label="Community navigation">
+      <div class="left-heading">Your workspace</div>
+      <nav class="side-nav">
+        <a href="#feed" data-nav="feed"><span aria-hidden="true">◫</span> Feed</a>
+        <a href="#opportunities" data-nav="opportunities"><span aria-hidden="true">◇</span> Opportunities</a>
+        <a href="#people" data-nav="people"><span aria-hidden="true">◎</span> People</a>
+        <a href="#saved" data-nav="saved"><span aria-hidden="true">♧</span> Saved posts</a>
+      </nav>
+      <button class="primary left-action" type="button" data-action="compose">＋ Write a post</button>
+      <div class="left-topics">
+        <div class="left-heading">Followed topics</div>
+        <div id="following"></div>
+      </div>
+    </aside>
+
+    <main id="main" tabindex="-1" aria-busy="true">
+      <p class="loading">Loading Canada-CAD…</p>
+    </main>
+
+    <aside class="right" aria-label="Explore graduate studies">
+      <form class="search" id="site-search" role="search">
+        <label class="sr-only" for="query">Search this page</label>
+        <input id="query" type="search" placeholder="Search the feed">
+        <button type="submit" aria-label="Search">⌕</button>
+      </form>
+      <section class="panel rail" id="deadlines"></section>
+      <section class="panel rail" id="topics"></section>
+      <section class="panel rail sources">
+        <h2>Official sources</h2>
+        <a class="external" href="https://www.educanada.ca/programs-programmes/index.aspx?lang=eng" target="_blank" rel="noopener noreferrer">EduCanada programs</a>
+        <a class="external" href="https://www.canada.ca/en/immigration-refugees-citizenship/news/rss.html" target="_blank" rel="noopener noreferrer">IRCC newsroom</a>
+        <div id="source-status"></div>
+      </section>
+    </aside>
+  </div>
+
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
