@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Canada-CAD is a community for discovering Canadian graduate programs, funding and research opportunities.">
-  <title>Canada-CAD · Canadian graduate studies community</title>
+  <meta name="description" content="Canada-CAD is a live timeline for Canadian graduate studies, funding, and research.">
+  <meta name="theme-color" content="#f5f6fa">
+  <title>Canada-CAD · Study Feed</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" type="module"></script>
 </head>
@@ -12,28 +13,34 @@
   <a href="#main" class="skip">Skip to content</a>
   <header class="top">
     <div class="top-inner">
-      <a href="#feed" class="brand"><span class="brand-icon" aria-hidden="true">✦</span><span>Canada<span class="brand-accent">-CAD</span></span></a>
-      <nav class="top-nav" aria-label="Main navigation">
-        <a href="#feed" data-nav="feed">Feed</a>
-        <a href="#opportunities" data-nav="opportunities">Opportunities</a>
-        <a href="#people" data-nav="people">People</a>
-      </nav>
-      <button class="top-account" id="account" type="button">Join community</button>
+      <a href="#feed" class="brand" aria-label="Canada-CAD home">
+        <span class="brand-icon" aria-hidden="true"><span data-icon="brand"></span></span>
+        <span>Canada<span class="brand-accent">-CAD</span></span>
+      </a>
+      <form class="search" id="site-search" role="search">
+        <button type="submit" aria-label="Search" data-icon="search"></button>
+        <label class="sr-only" for="query">Search this page</label>
+        <input id="query" type="search" placeholder="Search updates, topics, and sources">
+      </form>
+      <div class="top-actions">
+        <button class="text-button signin" data-action="login" id="sign-in" type="button">Sign in</button>
+        <button class="primary" id="account" type="button">Join community</button>
+      </div>
     </div>
   </header>
 
   <div class="layout">
-    <aside class="left" aria-label="Community navigation">
-      <div class="left-heading">Your workspace</div>
-      <nav class="side-nav">
-        <a href="#feed" data-nav="feed"><span aria-hidden="true">◫</span> Feed</a>
-        <a href="#opportunities" data-nav="opportunities"><span aria-hidden="true">◇</span> Opportunities</a>
-        <a href="#people" data-nav="people"><span aria-hidden="true">◎</span> People</a>
-        <a href="#saved" data-nav="saved"><span aria-hidden="true">♧</span> Saved posts</a>
+    <aside class="left" aria-label="Study feed navigation">
+      <nav class="side-nav" aria-label="Main navigation">
+        <a href="#feed" data-nav="feed"><span data-icon="home"></span> <span>Study Feed</span></a>
+        <a href="#opportunities" data-nav="opportunities"><span data-icon="compass"></span> <span>Opportunities</span></a>
+        <a href="#sources" data-nav="sources"><span data-icon="signal"></span> <span>Sources</span></a>
+        <a href="#people" data-nav="people"><span data-icon="people"></span> <span>Community</span></a>
+        <a href="#saved" data-nav="saved"><span data-icon="bookmark"></span> <span>Bookmarks</span></a>
       </nav>
-      <button class="primary left-action" type="button" data-action="compose">＋ Write a post</button>
+      <button class="primary left-action" type="button" data-action="compose"><span data-icon="plus"></span> New post</button>
       <div class="left-topics">
-        <div class="left-heading">Followed topics</div>
+        <h2>Followed topics</h2>
         <div id="following"></div>
       </div>
     </aside>
@@ -43,19 +50,9 @@
     </main>
 
     <aside class="right" aria-label="Explore graduate studies">
-      <form class="search" id="site-search" role="search">
-        <label class="sr-only" for="query">Search this page</label>
-        <input id="query" type="search" placeholder="Search the feed">
-        <button type="submit" aria-label="Search">⌕</button>
-      </form>
       <section class="panel rail" id="deadlines"></section>
+      <section class="panel rail" id="source-status"></section>
       <section class="panel rail" id="topics"></section>
-      <section class="panel rail sources">
-        <h2>Official sources</h2>
-        <a class="external" href="https://www.educanada.ca/programs-programmes/index.aspx?lang=eng" target="_blank" rel="noopener noreferrer">EduCanada programs</a>
-        <a class="external" href="https://www.canada.ca/en/immigration-refugees-citizenship/news/rss.html" target="_blank" rel="noopener noreferrer">IRCC newsroom</a>
-        <div id="source-status"></div>
-      </section>
     </aside>
   </div>
 

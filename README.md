@@ -15,7 +15,9 @@ Open http://localhost:3000. The app uses Node's HTTP and SQLite modules and need
 ## Content and matching
 
 - The Fall 2027 directory starts with 11 programs across seven provinces, covering computing, engineering, public health, and management. Each listing links to the institution and marks whether its date was announced for the intake or taken from an annual schedule.
-- The official feed starts with sourced notices. An automatic job checks the IRCC newsroom Atom feed at startup and every 30 minutes, importing study-related notices by canonical URL. If the source becomes unavailable, the app retains its last available entries and shows its refresh status. An open feed checks for new posts every 30 seconds.
+- The mixed timeline combines community posts with publisher updates. It has dedicated filters for official updates, universities, funding, and followed topics.
+- The source monitor tracks the IRCC notices index, EduCanada scholarship announcements, and UBC News. Each source is checked at startup and normally every 30 minutes. A failed check retains the available posts and retries after five minutes. The collectors keep recent relevant stories and use canonical URLs to update an existing post while retaining its discussions and saves. An open feed checks for new or revised posts every 30 seconds.
+- Optional Groq briefs summarize newly imported public source excerpts. The timeline labels the generated sentence and keeps the original publisher link. Collection and the timeline work without a model key.
 - The opportunity finder uses the directory’s topics, applicant interests, and published dates. It provides matches and source links. No matching score represents an admissions outcome or a professor’s availability.
 - The private planner tracks application stages and notes. The outreach template uses your profile and the program’s documented research fit. Replace the prompt with a paper you have read and your own evidence before sending it.
 
@@ -30,6 +32,8 @@ Run a single Node service using `npm start`, an HTTPS endpoint, and persistent s
 | `PUBLIC_ORIGIN` | Exact public origin, for example `https://grad.example.org`. Enables secure session cookies when HTTPS is used. |
 | `DATABASE_PATH` | File on the persistent volume, for example `/var/data/canada-cad.sqlite`. Defaults to `data/canada-cad.sqlite`. |
 | `DISABLE_NEWS_SYNC` | Set to 1 for offline development. |
+| `GROQ_API_KEY` | Optional server-side key for AI briefs. |
+| `GROQ_MODEL` | Optional Groq chat model ID. Set alongside the key to enable briefs. |
 
 Keep regular SQLite backups and retain the persistent volume through redeployments. Public traffic is expected to pass through the host's reverse proxy. Authentication throttling is local to the instance and uses the connection address.
 

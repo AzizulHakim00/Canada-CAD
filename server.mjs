@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
 import { notices, programs, topics } from './directory.mjs';
-import { fetchOfficialNews } from './news.mjs';
+import { aiEnabled, fetchSource, newsSources, summarizeNews } from './news.mjs';
 
 const deriveKey = promisify(scrypt);
 const databasePath = resolve(process.env.DATABASE_PATH || 'data/canada-cad.sqlite');
@@ -14,6 +14,7 @@ const origin = process.env.PUBLIC_ORIGIN ? new URL(process.env.PUBLIC_ORIGIN).or
 const secureCookie = origin?.startsWith('https://') ? '; Secure' : '';
 const sessionAge = 60 * 60 * 24 * 14;
 const topicSet = new Set(topics);
+const sourceIds = new Set(newsSources.map(source => source.id));
 const programIds = new Set(programs.map(program => program.id));
 const planStages = new Set(['Shortlisted', 'Preparing', 'Submitted', 'Decision received']);
 const limits = new Map();
@@ -59,7 +60,9 @@ db.exec(`
     title TEXT,
     body TEXT NOT NULL,
     topic TEXT NOT NULL,
-    created TEXT NOT NULL
+    created TEXT NOT NULL,
+    source_id TEXT,
+    brief TEXT
   );
   CREATE INDEX IF NOT EXISTS posts_date ON posts(created DESC, id DESC);
 
@@ -113,6 +116,10 @@ db.exec(`
   );
 `);
 
+const postColumns = new Set(db.prepare('PRAGMA table_info(posts)').all().map(column => column.name));
+if (!postColumns.has('source_id')) db.exec('ALTER TABLE posts ADD COLUMN source_id TEXT');
+if (!postColumns.has('brief')) db.exec('ALTER TABLE posts ADD COLUMN brief TEXT');
+
 const read = (sql, ...params) => db.prepare(sql).get(...params);
 const list = (sql, ...params) => db.prepare(sql).all(...params);
 const write = (sql, ...params) => db.prepare(sql).run(...params);
@@ -121,37 +128,79 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 const setting = key => read('SELECT value FROM settings WHERE key = ?', key)?.value ?? null;
 const setSetting = (key, value) => write('INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
 
-function importNotices(items) {
-  const add = db.prepare(`INSERT INTO posts(kind, source, url, title, body, topic, created)
-    VALUES ('official', ?, ?, ?, ?, ?, ?) ON CONFLICT(url) DO NOTHING`);
+function importNotices(items, seed = false) {
+  const add = db.prepare(`INSERT INTO posts(kind, source, url, title, body, topic, created, source_id)
+    VALUES ('official', ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(url) DO UPDATE SET
+      source_id = coalesce(excluded.source_id, posts.source_id),
+      title = CASE WHEN ? THEN posts.title ELSE excluded.title END,
+      body = CASE WHEN ? OR excluded.body = '' THEN posts.body ELSE excluded.body END,
+      brief = CASE WHEN NOT ? AND (posts.title != excluded.title OR (excluded.body != '' AND posts.body != excluded.body))
+        THEN NULL ELSE posts.brief END`);
   db.exec('BEGIN IMMEDIATE');
   try {
-    let added = 0;
     for (const entry of items) {
-      added += add.run(entry.source, entry.url, entry.title, entry.body, entry.tag, entry.published).changes;
+      const keepOriginal = Number(seed);
+      add.run(entry.source, entry.url, entry.title, entry.body, entry.tag, entry.published,
+        entry.sourceId ?? null, keepOriginal, keepOriginal, keepOriginal);
     }
     db.exec('COMMIT');
-    return added;
   } catch (error) {
     db.exec('ROLLBACK');
     throw error;
   }
 }
 
-importNotices(notices);
+importNotices(notices, true);
+write("UPDATE posts SET source_id = 'ircc' WHERE kind = 'official' AND source = 'IRCC' AND source_id IS NULL");
 
-async function syncNews() {
+function sourceState(source) {
+  const state = JSON.parse(setting('source:' + source.id) ?? '{}');
+  return {
+    id: source.id, name: source.name, group: source.group, label: source.label, url: source.url,
+    status: process.env.DISABLE_NEWS_SYNC === '1' ? 'paused' : state.status ?? 'scheduled',
+    checked: state.checked ?? null, attempted: state.attempted ?? null,
+    total: read('SELECT COUNT(*) AS total FROM posts WHERE source_id = ?', source.id).total
+  };
+}
+
+async function syncSource(source) {
+  const previous = sourceState(source);
+  const attempted = currentTime();
+  try {
+    const items = await fetchSource(source);
+    importNotices(items);
+    setSetting('source:' + source.id, JSON.stringify({ status: 'checked', checked: currentTime(), attempted }));
+    return items;
+  } catch (error) {
+    setSetting('source:' + source.id, JSON.stringify({ status: 'retry', checked: previous.checked, attempted }));
+    console.warn(source.name + ' refresh:', error.message);
+    return [];
+  }
+}
+
+async function syncNews(force = false) {
   if (newsSyncing) return;
   newsSyncing = true;
-  setSetting('lastAttempt', currentTime());
   try {
-    const added = importNotices(await fetchOfficialNews());
-    setSetting('lastSuccess', currentTime());
-    setSetting('newsStatus', 'up_to_date');
-    if (added) console.info(`Imported ${added} IRCC updates`);
-  } catch (error) {
-    setSetting('newsStatus', 'retry_pending');
-    console.warn('IRCC refresh:', error.message);
+    const now = Date.now();
+    const due = newsSources.filter(source => {
+      const state = sourceState(source);
+      const delay = state.status === 'retry' ? 5 : 30;
+      return force || !state.attempted || now - Date.parse(state.attempted) >= delay * 60_000;
+    });
+    const collected = (await Promise.all(due.map(syncSource))).flat();
+    if (!aiEnabled()) return;
+    const pending = collected.filter(item => item.input && !read('SELECT brief FROM posts WHERE url = ?', item.url)?.brief);
+    for (const item of pending.slice(0, 3)) {
+      try {
+        const brief = await summarizeNews(item);
+        if (brief) write('UPDATE posts SET brief = ? WHERE url = ?', brief, item.url);
+      } catch (error) {
+        console.warn('News brief:', error.message);
+        break;
+      }
+    }
   } finally {
     newsSyncing = false;
   }
@@ -262,11 +311,21 @@ function feed(query, user) {
   const params = [user?.id ?? 0, user?.id ?? 0];
   const mode = query.get('mode');
   const topic = query.get('topic');
+  const sourceId = query.get('source');
   const q = query.get('q')?.trim().slice(0, 100);
   const offset = Math.min(10000, Math.max(0, parseInt(query.get('offset'), 10) || 0));
   if (mode === 'official' || mode === 'community') {
     filters.push('p.kind = ?');
     params.push(mode);
+  }
+  if (mode === 'university') {
+    filters.push("p.kind = 'official' AND (p.source_id = 'ubc' OR (p.source_id IS NULL AND p.source IS NOT NULL))");
+  }
+  if (mode === 'funding') filters.push("p.kind = 'official' AND p.topic = 'Funding'");
+  if (sourceId) {
+    if (!sourceIds.has(sourceId)) fail(400, 'Choose a source from the monitor.');
+    filters.push('p.source_id = ?');
+    params.push(sourceId);
   }
   if (mode === 'saved' || mode === 'following') {
     filters.push(mode === 'saved'
@@ -333,11 +392,8 @@ async function api(request, response, url) {
       return json(response, {
         me: user ? privateProfile(user) : null,
         topics,
-        source: {
-          checked: setting('lastSuccess'),
-          status: setting('newsStatus') ?? 'seeded',
-          url: 'https://www.canada.ca/en/immigration-refugees-citizenship/news/rss.html'
-        }
+        sources: newsSources.map(sourceState),
+        aiEnabled: aiEnabled()
       });
     }
     if (path === '/api/feed') return json(response, feed(url.searchParams, user));
@@ -509,12 +565,12 @@ setInterval(() => {
 }, 60_000).unref();
 
 if (process.env.DISABLE_NEWS_SYNC !== '1') {
-  async function scheduleNews() {
-    await syncNews();
-    const minutes = setting('newsStatus') === 'retry_pending' ? 5 : 30;
+  async function scheduleNews(force = false) {
+    await syncNews(force);
+    const minutes = newsSources.some(source => sourceState(source).status === 'retry') ? 5 : 30;
     setTimeout(scheduleNews, minutes * 60_000).unref();
   }
-  setTimeout(scheduleNews, 600).unref();
+  setTimeout(() => scheduleNews(true), 600).unref();
 }
 
 server.listen(Number(process.env.PORT || 3000), process.env.HOST || '0.0.0.0', () => {

@@ -1,7 +1,7 @@
 export const topics = [
   'Admissions', 'Funding', 'Study permits', 'Research openings',
   'AI & ML', 'Privacy', 'NLP', 'Electromagnetics', 'Public health',
-  'Management', 'Campus life'
+  'Management', 'Research news', 'Campus life'
 ];
 
 export const programs = [
@@ -104,10 +104,22 @@ export const programs = [
 
 export const notices = [
   {
-    source: 'IRCC', tag: 'Study permits', published: '2026-12-01T12:00:00.000Z',
+    source: 'UBC News', sourceId: 'ubc', tag: 'Research news', published: '2026-12-04T14:55:00.000Z',
+    title: 'UBC researchers receive the VinFuture Grand Prize for ocean research',
+    body: 'UBC reports that three researchers were recognized for work linking ocean biodiversity, fisheries, climate change, and human well-being.',
+    url: 'https://news.ubc.ca/2026/12/three-ubc-researchers-win-prestigious-vinfuture-grand-prize-for-ocean-research/'
+  },
+  {
+    source: 'IRCC', sourceId: 'ircc', tag: 'Study permits', published: '2026-12-01T12:00:00.000Z',
     title: 'IRCC publishes its 2027 international student allocations',
     body: 'The notice explains provincial and territorial allocations under the international student cap. Read the official notice for the details relevant to your application.',
     url: 'https://www.canada.ca/en/immigration-refugees-citizenship/news/notices/2027-provincial-territorial-allocations-international-student-cap.html'
+  },
+  {
+    source: 'EduCanada', sourceId: 'educanada', tag: 'Funding', published: '2026-11-17T12:00:00.000Z',
+    title: 'EduCanada announces the 2027 Canada–China Scholars’ Exchange Program',
+    body: 'The announcement is for the Canada–China exchange. The source explains which applicants are eligible and how to apply.',
+    url: 'https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-11-17.aspx?lang=eng'
   },
   {
     source: 'University of Alberta', tag: 'Admissions', published: '2026-10-15T12:00:00.000Z',
