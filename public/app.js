@@ -4,7 +4,7 @@ const search = document.querySelector('#query');
 const toast = document.querySelector('#toast');
 const state = {
   me: null, sources: [], aiEnabled: false, topics: [], programs: [], posts: [], plans: [], page: 'feed', handle: '',
-  mode: 'all', topic: '', sourceFilter: '', query: '', openOnly: false, shortlistOnly: false, version: 0, more: false
+  mode: 'for-you', topic: '', sourceFilter: '', query: '', openOnly: false, shortlistOnly: false, version: 0, more: false
 };
 const openThreads = new Set();
 const planStages = ['Shortlisted', 'Preparing', 'Submitted', 'Decision received'];
@@ -12,15 +12,17 @@ const dates = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric',
 const dateParts = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const escapeMap = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 let toastTimer;
+let seenUpdates = '';
+try { seenUpdates = localStorage.getItem('cad-seen-updates') ?? ''; } catch {}
 
 const icons = {
-  brand: '<path d="M12 3 9 8l-4-1 1 5-2 1 8 7 8-7-2-1 1-5-4 1-3-5Z"/><path d="M12 14v7"/>',
+  brand: '<path fill="currentColor" stroke="none" d="m12 1 2.1 4.8 2-1.1-.8 6.3 3.2-3.4.5 1.6 3.8-.6-1.1 4 1.7.8-5.8 4.5.6 2.2-5.7-.8.1 4h-1.2l.1-4-5.7.8.6-2.2-5.8-4.5 1.7-.8-1.1-4 3.8.6.5-1.6 3.2 3.4-.8-6.3 2 1.1L12 1Z"/>',
   home: '<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3Z"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6 6-2Z"/>',
   signal: '<circle cx="12" cy="12" r="1"/><path d="M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
   people: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m1 3a4 4 0 0 1 3 4v2"/>',
   bookmark: '<path d="M6 4h12v16l-6-4-6 4V4Z"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
+  edit: '<path d="m16 4 4 4M4 20l4-.8L21 6l-3-3L5 16l-1 4Zm0 0h15"/>',
   search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/>',
   government: '<path d="m3 8 9-5 9 5M5 9h14M6 11v6m4-6v6m4-6v6m4-6v6M4 20h16"/>',
   funding: '<path d="M10 4h4v16h-4m6-12H9a2 2 0 0 0 0 4h6a2 2 0 0 1 0 4H7"/>',
@@ -28,8 +30,15 @@ const icons = {
   calendar: '<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 11h16"/>',
   heart: '<path d="M12 20S4 15.4 4 10a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5.4-8 10-8 10Z"/>',
   reply: '<path d="M20 11a8 8 0 0 1-8 8 9 9 0 0 1-4-.9L4 20l1.2-4A8 8 0 1 1 20 11Z"/>',
-  share: '<path d="M12 16V4m-4 4 4-4 4 4M6 12H4v8h16v-8h-2"/>',
-  filters: '<path d="M4 7h16M7 12h10m-7 5h4"/>'
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.4 6.7-3.8m-6.7 7 6.7 3.8"/>',
+  filters: '<path d="M4 7h16M7 12h10m-7 5h4"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0v5l2 4H4l2-4V8Zm4 12a2 2 0 0 0 4 0"/>',
+  media: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 3-4 6 6"/>',
+  topic: '<path d="M5 20v-5m7 5V5m7 15V9"/>',
+  link: '<path d="m10 14 4-4m-6 6-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 8a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-1 1"/>',
+  menu: '<circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
+  verified: '<path fill="currentColor" stroke="none" d="m12 1 2.6 2 3.4.2 1.3 3 2.7 2-1 3.1 1 3.3-2.7 1.8-1.3 3-3.4.2-2.6 2-2.6-2-3.4-.2-1.3-3L2 14.6l1-3.3L2 8.2l2.7-2 1.3-3 3.4-.2L12 1Z"/><path stroke="white" d="m8.2 11.6 2.4 2.4 5.1-5.1"/>'
 };
 
 function icon(name) {
@@ -49,6 +58,25 @@ function initial(name = '?') {
 
 function formatDate(value) {
   return dates.format(new Date(value));
+}
+
+function age(value) {
+  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(value)) / 60000));
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return minutes + 'm ago';
+  if (minutes < 1440) return Math.floor(minutes / 60) + 'h ago';
+  return formatDate(value);
+}
+
+function memberAvatar(person) {
+  return '<span class="avatar' + (person ? '' : ' guest-avatar') + '" aria-hidden="true">' +
+    (person ? esc(initial(person.name)) : icon('people')) + '</span>';
+}
+
+function sourceAvatar(group, sourceId) {
+  const symbol = group === 'government' ? '<span class="flag-icon">' + icon('brand') + '</span>'
+    : group === 'funding' ? icon('brand') : sourceId === 'ubc' ? '<span class="ubc-mark">UBC</span>' : icon('university');
+  return '<span class="avatar ' + esc(group) + '" aria-hidden="true">' + symbol + '</span>';
 }
 
 function notify(message) {
@@ -81,88 +109,114 @@ function hero(title, description) {
 
 function deadlineTile(program) {
   const parts = Object.fromEntries(dateParts.formatToParts(new Date(program.deadline + 'T12:00:00Z')).map(part => [part.type, part.value]));
-  return `<div class="deadline">
-    <div class="date" aria-hidden="true"><small>${esc(parts.month)}</small>${esc(parts.day)}</div>
-    <div>${link(program.url, program.university)}<div class="small">${esc(formatDate(program.deadline))}</div></div>
-  </div>`;
+  return `<a class="deadline" href="${esc(program.url)}" target="_blank" rel="noopener noreferrer">
+    <div class="date" aria-hidden="true"><small>${esc(parts.month)}</small><span>${esc(parts.day)}</span></div>
+    <div><strong>${esc(program.university)}</strong><span class="small">${esc(program.degree)}</span>
+    <time class="small" datetime="${esc(program.deadline)}">${esc(formatDate(program.deadline))}</time></div>${icon('chevron')}
+  </a>`;
 }
 
 function rails() {
   const following = state.me?.following ?? [];
-  document.querySelector('#account').textContent = state.me ? '@' + state.me.handle : 'Join community';
+  const account = document.querySelector('#account');
+  account.className = state.me ? 'account-avatar' : 'primary';
+  account.setAttribute('aria-label', state.me ? 'Your account' : 'Join community');
+  account.innerHTML = state.me ? memberAvatar(state.me) : 'Join community';
   document.querySelector('#sign-in').hidden = Boolean(state.me);
-  document.querySelector('#following').innerHTML = following.length
-    ? following.map(topic => '<button class="text-button followed" data-action="topic" data-topic="' + esc(topic) + '"># ' + esc(topic) + '</button>').join('')
-    : '<p class="small">Follow topics to customize your feed.</p>';
+  const followingList = document.querySelector('#following');
+  followingList.hidden = following.length === 0;
+  followingList.innerHTML = '<h2>Followed topics</h2>' +
+    following.map(topic => '<button class="text-button followed" data-action="topic" data-topic="' + esc(topic) + '"># ' + esc(topic) + '</button>').join('');
+  const highlights = ['Admissions', 'Funding', 'Study permits', 'Research news', 'Research openings', 'Campus life'];
   document.querySelector('#topics').innerHTML = '<h2>Explore topics</h2><div class="rail-topics">' +
-    state.topics.slice(0, 8).map(tag).join('') + '</div><button class="text-button more" data-action="topics">Manage topics</button>';
+    highlights.filter(topic => state.topics.includes(topic)).map(tag).join('') + '</div>';
   const upcoming = state.programs.filter(program => !program.closed).sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 3);
-  document.querySelector('#deadlines').innerHTML = '<h2>Upcoming deadlines</h2>' + (upcoming.length
+  document.querySelector('#deadlines').innerHTML = '<div class="rail-heading"><h2>Upcoming deadlines</h2><a href="#opportunities" class="more" aria-label="View all opportunities">View all →</a></div>' + (upcoming.length
     ? '<div class="rail-list">' + upcoming.map(deadlineTile).join('') + '</div>'
-    : '<p class="small">Browse the directory for published dates.</p>') +
-    '<a href="#opportunities" class="more">View opportunities</a>';
-  document.querySelector('#source-status').innerHTML = '<h2>Source monitor</h2><div class="rail-list">' +
-    state.sources.map(source => `<div class="source-row"><span class="avatar ${esc(source.group)}">${icon(source.group)}</span>
-      <div><strong>${esc(source.name)}</strong><p class="small">${esc(sourceStatus(source))}</p></div>
-      <span class="dot ${esc(source.status)}" aria-hidden="true"></span></div>`).join('') +
-    '</div><a href="#sources" class="more">All sources and refresh details</a>';
+    : '<p class="small">Browse the directory for published dates.</p>');
+  document.querySelector('#source-status').innerHTML = '<div class="rail-heading"><h2>Source monitor</h2><a href="#sources" class="more" aria-label="View all sources">View all →</a></div><div class="rail-list">' +
+    state.sources.map(source => `<div class="source-row">${sourceAvatar(source.group, source.id)}
+      <div><strong>${esc(source.name)}</strong><p class="small">${esc(source.label)}</p></div>
+      <div class="source-status small"><span class="dot ${esc(source.status)}" aria-hidden="true"></span>
+      ${source.status === 'checked' && source.checked ? 'Checked ' + esc(age(source.checked).toLowerCase()) : esc(sourceStatus(source))}</div>
+    </div>`).join('') + '</div>';
+  document.querySelector('#update-indicator').hidden = !state.sources.some(source => source.total) || sourceSignature() === seenUpdates;
+}
+
+function sourceSignature() {
+  return state.sources.map(source => source.id + ':' + source.total).join('|');
 }
 
 function sourceStatus(source) {
   return { checked: 'Checked', retry: 'Retry pending', scheduled: 'First check pending', paused: 'Refresh paused', preview: 'Preview snapshot' }[source.status] ?? 'Waiting';
 }
 
-function briefing() {
-  const open = state.programs.filter(program => !program.closed).sort((a, b) => a.deadline.localeCompare(b.deadline));
-  const next = open[0];
-  if (!next) return '';
-  const count = open.filter(program => program.deadline === next.deadline).length;
-  return `<section class="intel"><div><div class="eyeline">${icon('calendar')} Next application deadline</div>
-    <h2>${esc(formatDate(next.deadline))}</h2><p>${count === 1 ? esc(next.university) : count + ' programs in the directory share this published date.'}</p>
-    </div><a href="#opportunities">View deadlines</a></section>`;
+function composerTool(action, label, glyph) {
+  return `<button type="button" class="icon-button" data-action="${action}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`;
 }
 
 function composer() {
   if (!state.me) {
-    return `<section class="panel composer guest"><span class="avatar">${icon('people')}</span>
-      <div><strong>Join the conversation</strong><p class="small">Ask a question or share an opportunity.</p></div>
-      <button class="secondary" data-action="register">Join free</button></section>`;
+    return `<section class="panel composer"><div class="composer-row">${memberAvatar(null)}
+      <div class="composer-field"><button class="guest-invite" data-action="login">Share an update</button>
+        <div class="composer-tools">${composerTool('login', 'Sign in to attach an image', 'media')}${composerTool('login', 'Sign in to choose a topic', 'topic')}${composerTool('login', 'Sign in to attach a link', 'link')}</div>
+      </div><button class="primary" data-action="login">Post</button></div></section>`;
   }
   return `<form id="composer" class="panel composer" data-form="post">
-    <label>Share an update<textarea name="body" rows="2" required maxlength="1600" placeholder="What would help other applicants today?"></textarea></label>
-    <div class="composer-actions">
-      <select name="topic" aria-label="Post topic">${state.topics.map(topic => '<option>' + esc(topic) + '</option>').join('')}</select>
-      <button type="submit" class="primary">Publish</button>
+    <div class="composer-row">${memberAvatar(state.me)}
+      <div class="composer-field"><label class="sr-only" for="post-body">Share an update</label>
+        <textarea id="post-body" name="body" rows="1" required maxlength="1600" placeholder="Share an update"></textarea>
+        <div class="composer-tools">${composerTool('attach-image', 'Attach an image', 'media')}${composerTool('pick-topic', 'Choose a topic', 'topic')}${composerTool('attach-link', 'Attach a link', 'link')}</div>
+      </div><button type="submit" class="primary">Post</button>
+    </div>
+    <div class="composer-options" id="composer-options" hidden>
+      <label id="post-topic-label" hidden>Post topic<select name="topic">${state.topics.map(topic => '<option>' + esc(topic) + '</option>').join('')}</select></label>
+      <label id="post-link-label" hidden>Link<input name="link" type="url" placeholder="https://…" maxlength="800"></label>
+      <input id="post-image" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <div id="post-image-info" hidden><span id="post-image-name" class="attachment-name small"></span> <button type="button" class="text-button" data-action="remove-attachment">Remove</button>
+        <label>Image description<input name="imageAlt" maxlength="180" placeholder="Describe the image for readers"></label>
+      </div>
     </div>
   </form>`;
 }
 
-function card(post) {
+function card(post, featured = false) {
   const official = post.kind === 'official';
   const name = official ? post.source : post.author;
   const selected = state.sources.find(source => source.id === post.source_id);
   const group = official ? selected?.group ?? 'university' : '';
-  const label = { government: 'Government', funding: 'Scholarship publisher', university: 'University' }[group];
+  const label = { government: 'Government', funding: 'Scholarship publisher', university: 'University' }[group] ?? 'Community';
   const role = official
-    ? '<strong>' + esc(name) + '</strong> <span class="source-label">' + label + '</span>'
-    : '<a href="#people/' + esc(post.handle) + '">' + esc(name) + '</a> <span class="small">@' + esc(post.handle) + '</span>';
+    ? '<strong>' + esc(name) + '</strong><span class="verified" role="img" aria-label="Publisher source" title="Publisher source">' + icon('verified') + '</span>'
+    : '<a href="#people/' + esc(post.handle) + '">' + esc(name) + '</a>';
+  const posted = new Date(post.created);
   return `<article class="panel entry" id="post-${post.id}">
     <div class="entry-top">
-      <div class="avatar ${group}" aria-hidden="true">${official ? icon(group) : esc(initial(name))}</div>
-      <div class="entry-author"><div class="meta">${role}</div><time class="small" datetime="${esc(post.created)}">${formatDate(post.created)}</time></div>
-      ${tag(post.topic)}
+      ${official ? sourceAvatar(group, post.source_id) : memberAvatar({ name })}
+      <div class="entry-author"><div class="meta">${role}</div>
+        <div class="entry-meta">${label} <span aria-hidden="true">·</span> <time datetime="${esc(post.created)}" title="${esc(formatDate(posted))}">${esc(age(post.created))}</time></div>
+      </div>
+      <details class="post-menu"><summary class="icon-button" aria-label="Post options">${icon('menu')}</summary>
+        <div class="post-menu-items">
+          <button class="text-button" data-action="like" data-id="${post.id}" aria-pressed="${Boolean(post.liked)}"><span>Like ${post.likes}</span></button>
+          <button class="text-button" data-action="topic" data-topic="${esc(post.topic)}">More on ${esc(post.topic)}</button>
+          ${post.owned ? '<button class="text-button" data-action="delete" data-id="' + post.id + '">Delete post</button>' : ''}
+          ${!official && !post.owned ? '<button class="text-button" data-action="report" data-id="' + post.id + '">Report post</button>' : ''}
+        </div>
+      </details>
     </div>
     ${post.title ? '<h2>' + esc(post.title) + '</h2>' : ''}
     ${post.body ? '<p class="entry-body">' + esc(post.body) + '</p>' : ''}
     ${post.brief ? '<p class="brief small"><strong>AI brief</strong> ' + esc(post.brief) + '</p>' : ''}
+    ${featured ? `<figure class="entry-photo"><img src="/ubc-campus.jpg" alt="UBC’s clock tower and campus in autumn" width="960" height="629" decoding="async">
+      <figcaption>UBC campus · ${link('https://commons.wikimedia.org/wiki/File:Fall_Clock_Tower.jpg', 'Taylor Lee Chapman')} · ${link('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0')}</figcaption></figure>` : ''}
+    ${post.has_image ? '<figure class="entry-photo uploaded"><img loading="lazy" src="/api/posts/' + post.id + '/image" alt="' + esc(post.image_alt || 'Image attached to this post') + '"></figure>' : ''}
     ${post.url ? link(post.url, 'Read original', 'source-link') : ''}
+    ${post.link_url ? link(post.link_url, 'Open attached link', 'source-link') : ''}
     <div class="entry-controls">
-      <button class="text-button" data-action="like" data-id="${post.id}" aria-pressed="${Boolean(post.liked)}">${icon('heart')} <span>Like ${post.likes}</span></button>
-      <button class="text-button" data-action="thread" data-id="${post.id}" aria-expanded="false" aria-controls="thread-${post.id}">${icon('reply')} ${post.replies} ${post.replies === 1 ? 'reply' : 'replies'}</button>
+      <button class="text-button" data-action="thread" data-id="${post.id}" aria-expanded="false" aria-controls="thread-${post.id}">${icon('reply')} ${post.replies ? post.replies + (post.replies === 1 ? ' reply' : ' replies') : 'Reply'}</button>
       <button class="text-button" data-action="save" data-id="${post.id}" aria-pressed="${Boolean(post.saved)}">${icon('bookmark')} <span>${post.saved ? 'Saved' : 'Save'}</span></button>
       <button class="text-button" data-action="share" data-id="${post.id}">${icon('share')} Share</button>
-      ${post.owned ? '<button class="text-button" data-action="delete" data-id="' + post.id + '">Delete</button>' : ''}
-      ${!official && !post.owned ? '<button class="text-button" data-action="report" data-id="' + post.id + '">Report</button>' : ''}
     </div>
     <div class="thread" id="thread-${post.id}" hidden></div>
   </article>`;
@@ -179,7 +233,8 @@ function renderEntries() {
   const container = document.querySelector('#entries');
   if (!container) return;
   const message = state.page === 'saved' ? 'Save a post to find it here later.' : 'No posts match this view.';
-  container.innerHTML = state.posts.length ? state.posts.map(card).join('') : '<p class="panel empty">' + message + '</p>';
+  const featured = state.posts.find(post => post.source_id === 'ubc')?.id;
+  container.innerHTML = state.posts.length ? state.posts.map(post => card(post, post.id === featured)).join('') : '<p class="panel empty">' + message + '</p>';
   document.querySelector('#new-posts').hidden = true;
   document.querySelector('#load-more').hidden = !state.more;
   for (const id of openThreads) if (document.querySelector('#thread-' + id)) loadThread(id).catch(error => notify(error.message));
@@ -212,14 +267,15 @@ function renderSharedPost() {
 }
 
 function renderFeed(saved = false) {
-  const tabs = [['all', 'Latest'], ['official', 'Official'], ['university', 'Universities'], ['funding', 'Funding'], ['community', 'Community'], ['following', 'Following']];
+  const tabs = [['for-you', 'For you'], ['official', 'Official'], ['university', 'Universities'], ['funding', 'Funding'], ['following', 'Following']];
   const sourceName = state.sources.find(source => source.id === state.sourceFilter)?.name;
   main.innerHTML = (saved
     ? hero('Bookmarks', 'Return to the updates and discussions you saved.')
-    : hero('Study Feed', 'Canadian admissions, scholarships, and research in one timeline.')) +
-    (saved ? '' : briefing() + composer() + '<div class="tabs" role="group" aria-label="Feed filters">' + tabs.map(([mode, label]) =>
+    : '<h1 class="feed-title">Study Feed</h1>') +
+    (saved ? '' : '<div class="tabs" role="group" aria-label="Feed filters">' + tabs.map(([mode, label]) =>
       '<button type="button" data-action="mode" data-mode="' + mode + '" aria-pressed="' + (state.mode === mode) + '">' + label + '</button>').join('') +
-      '<button type="button" class="topics-button" data-action="topics">' + icon('filters') + ' Topics</button></div>') +
+      '<button type="button" class="topics-button" data-action="topics">' + icon('filters') + ' Topics</button></div>' + composer()) +
+    (state.mode === 'community' && !saved ? '<div class="filters"><span class="badge">Community posts</span><button class="text-button" data-action="clear-source">Show all</button></div>' : '') +
     (sourceName && !saved ? '<div class="filters"><span class="badge">' + esc(sourceName) + '</span><button class="text-button" data-action="clear-source">Clear source</button></div>' : '') +
     (state.topic ? '<div class="filters"><span class="small">Topic ' + esc(state.topic) + '</span><button class="text-button" data-action="clear-topic">Clear topic</button></div>' : '') +
     '<button id="new-posts" class="secondary new-posts" data-action="refresh" hidden>Show new updates</button>' +
@@ -238,7 +294,7 @@ function renderSources() {
     `<div class="panel composer small"><strong>Refresh schedule</strong> · Every 30 minutes when healthy. Failed checks retry after five minutes.
     ${state.aiEnabled ? ' AI briefs are enabled.' : ' Optional AI briefs are off.'}</div>` +
     '<div class="entries">' + filtered.map(source => `<article class="panel source-detail">
-      <div class="source-row"><span class="avatar ${esc(source.group)}">${icon(source.group)}</span>
+      <div class="source-row">${sourceAvatar(source.group, source.id)}
         <div><strong>${esc(source.name)}</strong><div class="small">${esc(source.label)}</div></div>
         <div class="source-status small"><span class="dot ${esc(source.status)}"></span> ${esc(sourceStatus(source))}</div></div>
       <p class="small">${source.total} ${source.total === 1 ? 'post' : 'posts'} in the feed${source.checked ? ' · Last successful check ' + esc(formatDate(source.checked)) : ''}</p>
@@ -314,6 +370,7 @@ function profileCard(person, single = false) {
 async function renderPeople() {
   const version = ++state.version;
   main.innerHTML = hero('Graduate studies community', 'Meet applicants and researchers with shared interests.') +
+    '<div class="filters"><button type="button" class="secondary" data-action="community-feed">View community posts</button></div>' +
     '<div id="people-results" class="entries" aria-live="polite"><p class="loading">Loading profiles…</p></div>';
   if (state.handle) {
     const person = await api('members/' + encodeURIComponent(state.handle));
@@ -339,7 +396,7 @@ async function route() {
   state.handle = handle;
   main.setAttribute('aria-busy', 'true');
   search.placeholder = page === 'opportunities' ? 'Search opportunities' : page === 'people' ? 'Search for members'
-    : page === 'sources' ? 'Search sources' : 'Search updates, topics, and sources';
+    : page === 'sources' ? 'Search sources' : page === 'saved' ? 'Search bookmarks' : 'Search updates, programs, and people';
   search.disabled = Boolean(handle);
   for (const item of document.querySelectorAll('[data-nav]')) {
     if (item.dataset.nav === page) item.setAttribute('aria-current', 'page');
@@ -360,6 +417,39 @@ function openDialog(title, content) {
   dialog.innerHTML = '<div class="dialog-head"><h2 id="dialog-title">' + esc(title) +
     '</h2><button class="text-button" data-action="close" aria-label="Close dialog">✕</button></div>' + content;
   if (!dialog.open) dialog.showModal();
+}
+
+function dialogResults(heading, items) {
+  return '<section><h3>' + esc(heading) + '</h3><div class="rail-list">' +
+    (items.length ? items.map(item => '<div class="source-row">' + item + '</div>').join('') : '<p class="small">No matches.</p>') +
+    '</div></section>';
+}
+
+async function searchAll(query) {
+  const params = new URLSearchParams({ q: query });
+  const [feed, programs, people] = await Promise.all([api('feed?' + params), api('programs?' + params), api('members?' + params)]);
+  openDialog('Search results', '<div class="dialog-form">' +
+    dialogResults('Updates', feed.items.slice(0, 5).map(post =>
+      '<a href="#post/' + post.id + '" data-close-dialog>' + esc(post.title || post.body.slice(0, 96)) + '</a>')) +
+    dialogResults('Programs', programs.slice(0, 5).map(program => link(program.url, program.university + ' · ' + program.degree))) +
+    dialogResults('People', people.slice(0, 5).map(person =>
+      '<a href="#people/' + esc(person.handle) + '" data-close-dialog>' + esc(person.name) + '</a>')) + '</div>');
+}
+
+function showComposerOption(id) {
+  const control = document.querySelector('#' + id);
+  control.hidden = false;
+  document.querySelector('#composer-options').hidden = false;
+  control.querySelector('input, select')?.focus();
+}
+
+function imageData(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener('load', () => resolve(reader.result), { once: true });
+    reader.addEventListener('error', () => reject(new Error('The selected image could not be read.')), { once: true });
+    reader.readAsDataURL(file);
+  });
 }
 
 function auth(mode) {
@@ -455,6 +545,26 @@ async function action(button) {
   if (name === 'register' || name === 'login') return auth(name);
   if (name === 'close') return dialog.close();
   if (name === 'edit') return editProfile();
+  if (name === 'updates') {
+    const { items } = await api('feed?mode=official');
+    seenUpdates = sourceSignature();
+    try { localStorage.setItem('cad-seen-updates', seenUpdates); } catch {}
+    document.querySelector('#update-indicator').hidden = true;
+    return openDialog('Latest source updates', dialogResults('Publisher posts', items.slice(0, 6).map(post =>
+      '<a href="#post/' + post.id + '" data-close-dialog>' + esc(post.title || post.source) + '</a>')));
+  }
+  if (name === 'about') return openDialog('About Canada-CAD', '<p>Follow Canadian graduate-study updates, explore programs, and connect with other applicants.</p>');
+  if (name === 'help') return openDialog('Using Canada-CAD', '<p>Use the feed tabs to browse updates, open Sources to check publishers, and choose Explore to find programs. Sign in to post, reply, or save updates.</p>');
+  if (name === 'privacy') return openDialog('Privacy', '<p>Your profiles, posts and replies are public. Your sign-in email, bookmarks, application notes and drafts are private.</p>');
+  if (name === 'pick-topic') return showComposerOption('post-topic-label');
+  if (name === 'attach-link') return showComposerOption('post-link-label');
+  if (name === 'attach-image') return document.querySelector('#post-image')?.click();
+  if (name === 'remove-attachment') {
+    document.querySelector('#post-image').value = '';
+    document.querySelector('#post-image-info').hidden = true;
+    document.querySelector('[name="imageAlt"]').value = '';
+    return;
+  }
   if (name === 'topics') {
     const following = state.me?.following ?? [];
     openDialog('Explore topics', state.topics.map(topic => {
@@ -478,7 +588,7 @@ async function action(button) {
   if (name === 'compose') {
     if (!requireMember()) return;
     if (state.page !== 'feed') {
-      location.hash = 'feed';
+      history.pushState(null, '', '#feed');
       await route();
     }
     document.querySelector('#composer textarea')?.focus();
@@ -488,14 +598,14 @@ async function action(button) {
     if (dialog.open) dialog.close();
     state.topic = name === 'topic' ? topic : '';
     state.sourceFilter = '';
-    state.mode = 'all';
+    state.mode = 'for-you';
     if (state.page !== 'feed') location.hash = 'feed';
     else await renderFeed();
     return;
   }
   if (name === 'source-filter' || name === 'clear-source') {
     state.sourceFilter = name === 'source-filter' ? source : '';
-    state.mode = 'all';
+    state.mode = 'for-you';
     state.topic = '';
     if (state.page !== 'feed') location.hash = 'feed';
     else await renderFeed();
@@ -507,6 +617,13 @@ async function action(button) {
     state.topic = '';
     state.sourceFilter = '';
     return renderFeed();
+  }
+  if (name === 'community-feed') {
+    state.mode = 'community';
+    state.topic = '';
+    state.sourceFilter = '';
+    location.hash = 'feed';
+    return;
   }
   if (name === 'thread') {
     if (openThreads.delete(id)) {
@@ -610,9 +727,12 @@ async function submit(form) {
       }
     }
     if (name === 'post') {
+      const file = data.get('imageFile');
+      delete body.imageFile;
+      if (file?.size) body.image = await imageData(file);
       await api('posts', body);
       form.reset();
-      state.mode = 'all';
+      state.mode = 'for-you';
       state.topic = '';
       state.sourceFilter = '';
       state.query = '';
@@ -657,12 +777,29 @@ async function submit(form) {
 }
 
 document.addEventListener('click', async event => {
+  if (event.target.closest('[data-close-dialog]') && dialog.open) dialog.close();
+  const menu = event.target.closest('.post-menu');
+  for (const other of document.querySelectorAll('.post-menu[open]')) if (other !== menu) other.open = false;
   const button = event.target.closest('button[data-action]');
   if (!button || button.disabled) return;
   button.disabled = true;
   try { await action(button); }
   catch (error) { notify(error.message); }
   finally { button.disabled = false; }
+});
+
+document.addEventListener('change', event => {
+  if (event.target.id !== 'post-image') return;
+  const file = event.target.files[0];
+  const info = document.querySelector('#post-image-info');
+  if (!file || file.size > 768 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    if (file) notify('Choose a JPEG, PNG, or WebP image up to 768 KB.');
+    event.target.value = '';
+    info.hidden = true;
+    return;
+  }
+  document.querySelector('#post-image-name').textContent = file.name;
+  showComposerOption('post-image-info');
 });
 
 document.addEventListener('submit', event => {
@@ -681,6 +818,10 @@ document.querySelector('#account').addEventListener('click', () => {
 
 document.querySelector('#site-search').addEventListener('submit', event => {
   event.preventDefault();
+  if (state.page === 'feed' && search.value.trim()) {
+    searchAll(search.value.trim()).catch(error => notify(error.message));
+    return;
+  }
   state.query = search.value.trim();
   route().catch(showError);
 });

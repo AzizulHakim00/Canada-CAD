@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Canada-CAD is a live timeline for Canadian graduate studies, funding, and research.">
-  <meta name="theme-color" content="#f5f6fa">
+  <meta name="theme-color" content="#fcfbfa">
   <title>Canada-CAD · Study Feed</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" type="module"></script>
@@ -15,14 +15,15 @@
     <div class="top-inner">
       <a href="#feed" class="brand" aria-label="Canada-CAD home">
         <span class="brand-icon" aria-hidden="true"><span data-icon="brand"></span></span>
-        <span>Canada<span class="brand-accent">-CAD</span></span>
+        <span>Canada-CAD</span>
       </a>
       <form class="search" id="site-search" role="search">
         <button type="submit" aria-label="Search" data-icon="search"></button>
         <label class="sr-only" for="query">Search this page</label>
-        <input id="query" type="search" placeholder="Search updates, topics, and sources">
+        <input id="query" type="search" placeholder="Search updates, programs, and people">
       </form>
       <div class="top-actions">
+        <button class="icon-button updates-button" data-action="updates" type="button" aria-label="Source updates" title="Source updates"><span data-icon="bell"></span><span id="update-indicator" hidden></span></button>
         <button class="text-button signin" data-action="login" id="sign-in" type="button">Sign in</button>
         <button class="primary" id="account" type="button">Join community</button>
       </div>
@@ -33,16 +34,20 @@
     <aside class="left" aria-label="Study feed navigation">
       <nav class="side-nav" aria-label="Main navigation">
         <a href="#feed" data-nav="feed"><span data-icon="home"></span> <span>Study Feed</span></a>
-        <a href="#opportunities" data-nav="opportunities"><span data-icon="compass"></span> <span>Opportunities</span></a>
+        <a href="#opportunities" data-nav="opportunities"><span data-icon="compass"></span> <span>Explore</span></a>
         <a href="#sources" data-nav="sources"><span data-icon="signal"></span> <span>Sources</span></a>
         <a href="#people" data-nav="people"><span data-icon="people"></span> <span>Community</span></a>
         <a href="#saved" data-nav="saved"><span data-icon="bookmark"></span> <span>Bookmarks</span></a>
       </nav>
-      <button class="primary left-action" type="button" data-action="compose"><span data-icon="plus"></span> New post</button>
-      <div class="left-topics">
-        <h2>Followed topics</h2>
-        <div id="following"></div>
-      </div>
+      <button class="primary left-action" type="button" data-action="compose"><span data-icon="edit"></span> Create post</button>
+      <div class="left-topics" id="following" hidden></div>
+      <footer class="side-footer">
+        <a class="footer-brand" href="#feed"><span data-icon="brand"></span> Canada-CAD</a>
+        <p>The Canadian graduate studies network</p>
+        <div><button class="text-button" type="button" data-action="about">About</button>
+          <button class="text-button" type="button" data-action="help">Help</button>
+          <button class="text-button" type="button" data-action="privacy">Privacy</button></div>
+      </footer>
     </aside>
 
     <main id="main" tabindex="-1" aria-busy="true">

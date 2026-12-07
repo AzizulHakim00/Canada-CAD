@@ -17,11 +17,13 @@ const topicSet = new Set(topics);
 const sourceIds = new Set(newsSources.map(source => source.id));
 const programIds = new Set(programs.map(program => program.id));
 const planStages = new Set(['Shortlisted', 'Preparing', 'Submitted', 'Decision received']);
+const maxPostImageSize = 768 * 1024;
 const limits = new Map();
 const staticFiles = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
-  '/app.js': ['app.js', 'text/javascript; charset=utf-8']
+  '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/ubc-campus.jpg': ['ubc-campus.jpg', 'image/jpeg']
 };
 let newsSyncing = false;
 
@@ -62,9 +64,17 @@ db.exec(`
     topic TEXT NOT NULL,
     created TEXT NOT NULL,
     source_id TEXT,
-    brief TEXT
+    brief TEXT,
+    link_url TEXT
   );
   CREATE INDEX IF NOT EXISTS posts_date ON posts(created DESC, id DESC);
+
+  CREATE TABLE IF NOT EXISTS post_images (
+    post_id INTEGER PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE,
+    media_type TEXT NOT NULL,
+    bytes BLOB NOT NULL,
+    alt TEXT NOT NULL
+  );
 
   CREATE TABLE IF NOT EXISTS replies (
     id INTEGER PRIMARY KEY,
@@ -119,6 +129,7 @@ db.exec(`
 const postColumns = new Set(db.prepare('PRAGMA table_info(posts)').all().map(column => column.name));
 if (!postColumns.has('source_id')) db.exec('ALTER TABLE posts ADD COLUMN source_id TEXT');
 if (!postColumns.has('brief')) db.exec('ALTER TABLE posts ADD COLUMN brief TEXT');
+if (!postColumns.has('link_url')) db.exec('ALTER TABLE posts ADD COLUMN link_url TEXT');
 
 const read = (sql, ...params) => db.prepare(sql).get(...params);
 const list = (sql, ...params) => db.prepare(sql).all(...params);
@@ -272,7 +283,7 @@ function limit(request, area, count) {
   state.count++;
 }
 
-async function payload(request) {
+async function payload(request, maximum = 16_384) {
   if (request.headers.origin && request.headers.origin !== (origin || 'http://' + request.headers.host)) {
     fail(403, 'This request must come from Canada-CAD.');
   }
@@ -282,7 +293,7 @@ async function payload(request) {
   let length = 0;
   for await (const part of request) {
     length += part.length;
-    if (length > 16_384) fail(413, 'Request is too large.');
+    if (length > maximum) fail(413, 'Request is too large.');
     parts.push(part);
   }
   try {
@@ -294,17 +305,44 @@ async function payload(request) {
   }
 }
 
+function postLink(data) {
+  const value = string(data, 'link', 800);
+  if (!value) return null;
+  let url;
+  try { url = new URL(value); }
+  catch { fail(400, 'Enter a valid web link.'); }
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) fail(400, 'Use an HTTP or HTTPS link.');
+  return url.href;
+}
+
+function postImage(data) {
+  if (!data.image) return null;
+  const match = typeof data.image === 'string' && data.image.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) fail(400, 'Choose a JPEG, PNG, or WebP image.');
+  const [, format, encoded] = match;
+  const bytes = Buffer.from(encoded, 'base64');
+  if (bytes.length > maxPostImageSize) fail(413, 'Images can be up to 768 KB.');
+  const valid = {
+    jpeg: bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])),
+    png: bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+    webp: bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP'
+  };
+  if (!valid[format]) fail(400, 'The image does not match its file format.');
+  return { bytes, mediaType: 'image/' + format, alt: string(data, 'imageAlt', 180) };
+}
+
 function json(response, result, status = 200) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(result));
 }
 
 const postQuery = `SELECT p.*, u.name AS author, u.handle,
+  image.post_id IS NOT NULL AS has_image, image.alt AS image_alt,
   (SELECT COUNT(*) FROM replies WHERE post_id = p.id) AS replies,
   (SELECT COUNT(*) FROM likes WHERE post_id = p.id) AS likes,
   EXISTS(SELECT 1 FROM likes WHERE post_id = p.id AND user_id = ?) AS liked,
   EXISTS(SELECT 1 FROM bookmarks WHERE post_id = p.id AND user_id = ?) AS saved
-  FROM posts p LEFT JOIN users u ON u.id = p.user_id`;
+  FROM posts p LEFT JOIN users u ON u.id = p.user_id LEFT JOIN post_images image ON image.post_id = p.id`;
 
 function feed(query, user) {
   const filters = [];
@@ -342,7 +380,14 @@ function feed(query, user) {
     params.push(q);
   }
   const where = filters.length ? ' WHERE ' + filters.join(' AND ') : '';
-  const rows = list(postQuery + where + ' ORDER BY p.created DESC, p.id DESC LIMIT 26 OFFSET ?', ...params, offset);
+  let order = 'p.created DESC, p.id DESC';
+  if (mode === 'for-you' && user) {
+    order = `CASE WHEN p.created >= ? AND (p.user_id = ? OR
+      p.topic IN (SELECT topic FROM follows WHERE user_id = ?) OR
+      p.topic IN (SELECT value FROM json_each(?))) THEN 0 ELSE 1 END, ` + order;
+    params.push(new Date(Date.now() - 3 * 86_400_000).toISOString(), user.id, user.id, user.interests);
+  }
+  const rows = list(postQuery + where + ' ORDER BY ' + order + ' LIMIT 26 OFFSET ?', ...params, offset);
   const items = rows.slice(0, 25).map(post => feedPost(post, user));
   return { items, more: rows.length > 25 };
 }
@@ -401,6 +446,13 @@ async function api(request, response, url) {
     if (path === '/api/plans') {
       return json(response, list('SELECT program_id, stage, notes, draft FROM plans WHERE user_id = ?', authorise(user)));
     }
+    const attachment = path.match(/^\/api\/posts\/(\d+)\/image$/);
+    if (attachment) {
+      const image = read('SELECT media_type, bytes FROM post_images WHERE post_id = ?', attachment[1]);
+      if (!image) fail(404, 'Image not found.');
+      response.writeHead(200, { 'Content-Type': image.media_type, 'Cache-Control': 'no-store' });
+      return response.end(image.bytes);
+    }
     const shared = path.match(/^\/api\/posts\/(\d+)$/);
     if (shared) {
       const id = user?.id ?? 0;
@@ -432,7 +484,12 @@ async function api(request, response, url) {
 
   const isAuth = path === '/api/register' || path === '/api/login';
   limit(request, isAuth ? 'auth' : 'write', isAuth ? 10 : 90);
-  const data = await payload(request);
+  const createsPost = path === '/api/posts';
+  if (createsPost) {
+    authorise(user);
+    limit(request, 'publish', 12);
+  }
+  const data = await payload(request, createsPost ? Math.ceil(maxPostImageSize * 4 / 3) + 16_384 : undefined);
   if (isAuth) {
     const email = string(data, 'email', 254, 5).toLowerCase();
     const password = typeof data.password === 'string' ? data.password : '';
@@ -502,8 +559,19 @@ async function api(request, response, url) {
   if (path === '/api/posts') {
     const body = string(data, 'body', 1600, 1);
     const topic = requireTopic(data.topic);
-    const id = write(`INSERT INTO posts(user_id, kind, body, topic, created) VALUES (?, 'community', ?, ?, ?)`,
-      userId, body, topic, currentTime()).lastInsertRowid;
+    const link = postLink(data);
+    const image = postImage(data);
+    db.exec('BEGIN IMMEDIATE');
+    let id;
+    try {
+      id = write(`INSERT INTO posts(user_id, kind, body, topic, created, link_url) VALUES (?, 'community', ?, ?, ?, ?)`,
+        userId, body, topic, currentTime(), link).lastInsertRowid;
+      if (image) write('INSERT INTO post_images VALUES (?, ?, ?, ?)', id, image.mediaType, image.bytes, image.alt);
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
     return json(response, { id }, 201);
   }
   const action = path.match(/^\/api\/posts\/(\d+)\/(like|save|replies|delete|report)$/);

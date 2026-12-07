@@ -16,6 +16,8 @@ Open http://localhost:3000. The app uses Node's HTTP and SQLite modules and need
 
 - The Fall 2027 directory starts with 11 programs across seven provinces, covering computing, engineering, public health, and management. Each listing links to the institution and marks whether its date was announced for the intake or taken from an annual schedule.
 - The mixed timeline combines community posts with publisher updates. It has dedicated filters for official updates, universities, funding, and followed topics.
+- The Maple Red interface puts the timeline, upcoming deadlines, and source monitor side by side on desktop. On phones, navigation moves to the bottom and the feed uses the full screen width.
+- The composer supports a topic, a web link, and one JPEG, PNG, or WebP image up to 768 KB. Images and links are public with their post. Deleting a post also removes its saved image.
 - The source monitor tracks the IRCC notices index, EduCanada scholarship announcements, and UBC News. Each source is checked at startup and normally every 30 minutes. A failed check retains the available posts and retries after five minutes. The collectors keep recent relevant stories and use canonical URLs to update an existing post while retaining its discussions and saves. An open feed checks for new or revised posts every 30 seconds.
 - Optional Groq briefs summarize newly imported public source excerpts. The timeline labels the generated sentence and keeps the original publisher link. Collection and the timeline work without a model key.
 - The opportunity finder uses the directory’s topics, applicant interests, and published dates. It provides matches and source links. No matching score represents an admissions outcome or a professor’s availability.
@@ -52,3 +54,7 @@ Use the same `DATABASE_PATH` as the server. Dismiss clears reports on the post. 
 ```sh
 npm run check
 ```
+
+## Photo credit
+
+The featured campus photo is [Fall Clock Tower](https://commons.wikimedia.org/wiki/File:Fall_Clock_Tower.jpg) by Taylor Lee Chapman, licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The app displays the Wikimedia 960-pixel version in a wide frame.
