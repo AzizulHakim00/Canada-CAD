@@ -1,4 +1,4 @@
-import { exploreTabs, mountUniversities } from './universities.js';
+import { exploreHero, mountUniversities } from './universities.js';
 
 const main = document.querySelector('main');
 const dialog = document.querySelector('dialog');
@@ -375,8 +375,7 @@ async function renderPrograms() {
   const version = state.version;
   const directory = await api('universities?mode=regions');
   if (version !== state.version) return;
-  main.innerHTML = hero('Find graduate opportunities', 'Explore thesis programs, funding sources, and potential supervisors across Canada.') +
-    exploreTabs('programs') +
+  main.innerHTML = exploreHero('Find graduate opportunities', 'Explore programs, application deadlines, and research opportunities across Canada.', 'programs') +
     `<form class="panel match-form" data-form="match">
       <label for="research-query">Search the opportunity directory</label>
       <div class="match-row"><input id="research-query" name="query" placeholder="Try federated learning, NLP, or antenna design" maxlength="150" value="${esc(state.query)}"><button type="submit" class="primary">Find matches</button></div>
@@ -388,6 +387,7 @@ async function renderPrograms() {
       <label class="check"><input type="checkbox" name="open" ${state.openOnly ? 'checked' : ''}> Only programs with a current published deadline</label>
       ${state.me ? '<label class="check"><input type="checkbox" name="shortlist" ' + (state.shortlistOnly ? 'checked' : '') + '> My shortlist only</label>' : ''}
       <p class="small">Selected program listings · ${link(directory.programFinder, 'Search the full EduCanada catalogue')}</p>
+      <p class="small">${link('https://commons.wikimedia.org/wiki/File:Fall_Clock_Tower.jpg', 'Campus photo by Taylor Lee Chapman')} · ${link('https://creativecommons.org/licenses/by-sa/3.0/', 'CC BY-SA 3.0')}</p>
     </form><div id="program-results" class="entries" aria-live="polite"><p class="loading">Loading opportunities…</p></div>`;
   return loadPrograms();
 }

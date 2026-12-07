@@ -14,6 +14,11 @@ export function exploreTabs(active) {
   </nav>`;
 }
 
+export function exploreHero(title, description, active) {
+  return `<header class="explore-hero"><div><h1>${esc(title)}</h1><p>${esc(description)}</p></div>
+    ${exploreTabs(active)}</header>`;
+}
+
 function cityMarkers(institutions) {
   const markers = new Map();
   for (const school of institutions) {
@@ -32,11 +37,14 @@ function schoolCard(school, directory, regionName) {
   const cities = [...new Set(school.campuses.map(campus => campus.city).filter(Boolean))];
   const params = new URLSearchParams({ province: school.province, university: school.key });
   const rank = school.rank ? `<span class="university-rank">QS ${directory.rankingEdition} · ${esc(school.rank)} world</span>` : '';
+  const initials = school.name.split(/\s+/).filter(word => !/^(of|the|de|du|des|at)$/i.test(word)).slice(0, 2).map(word => word[0]).join('');
   return `<article class="panel school-card">
-    <div class="school-top"><span class="small">${esc(regionName)} · ${school.public ? 'Public' : 'Private'}</span>${rank}</div>
-    <h2>${esc(school.name)}</h2>
-    <p class="small">${esc(cities.slice(0, 4).join(', '))}${cities.length > 4 ? ' + ' + (cities.length - 4) + ' more' : ''}</p>
-    <div class="school-badges"><span class="badge">IRCC designated</span>${school.graduate ? '<span class="badge badge-neutral">On IRCC graduate-degree list</span>' : ''}</div>
+    <div class="school-identity"><span class="school-monogram" aria-hidden="true">${esc(initials)}</span><div>
+      <h2>${esc(school.name)}</h2>
+      <p class="small">${esc(regionName)} · ${school.public ? 'Public' : 'Private'}</p>
+    </div></div>
+    <p class="small school-location">${esc(cities.slice(0, 3).join(', '))}${cities.length > 3 ? ' + ' + (cities.length - 3) + ' more' : ''}</p>
+    ${rank || school.graduate ? `<div class="school-badges">${rank}${school.graduate ? '<span class="badge badge-neutral">On IRCC graduate-degree list</span>' : ''}</div>` : ''}
     <details class="school-campuses"><summary>Campuses and DLI numbers</summary>
       <p class="small">${ids.map(esc).join(' · ')}</p>
       <ul>${school.campuses.map(campus => `<li>${esc(campus.name || campus.city || 'Campus')}${campus.city && campus.city !== campus.name ? ' · ' + esc(campus.city) : ''} · ${esc(campus.dli)}</li>`).join('')}</ul>
@@ -56,9 +64,7 @@ export function mountUniversities(root, directory, shapes, query = '') {
   let bounds = countryBounds.slice();
   const checks = new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeZone: 'UTC' });
 
-  root.innerHTML = `<section class="hero"><h1>Explore Canadian universities</h1>
-    <p>Find institutions by province or territory, compare rankings, and explore programs.</p></section>
-    ${exploreTabs('universities')}
+  root.innerHTML = `${exploreHero('Explore Canadian universities', 'Find institutions by location, compare rankings, and explore programs.', 'universities')}
     <section class="panel university-filters" aria-label="University filters">
       <label>Search institutions<input id="university-query" type="search" value="${esc(query)}" placeholder="University, city, or DLI number"></label>
       <label>Province or territory<select id="university-region"><option value="">All of Canada</option>${directory.regions.map(region => `<option value="${esc(region.code)}">${esc(region.name)}</option>`).join('')}</select></label>
@@ -68,6 +74,7 @@ export function mountUniversities(root, directory, shapes, query = '') {
         <label class="check"><input id="university-ranked" type="checkbox"> QS ranked results</label>
       </div>
     </section>
+    <div class="explore-workspace">
     <section class="panel campus-map">
       <div class="campus-map-title"><div><h2>University map</h2><p class="small">Select a province or a city marker to filter the directory.</p></div>
         <div class="map-controls" aria-label="Map controls">
@@ -78,15 +85,19 @@ export function mountUniversities(root, directory, shapes, query = '') {
       </div>
       <div id="canada-map"></div>
       <p id="map-selection" class="small map-meta" aria-live="polite" hidden></p>
-      <p class="small map-meta">Markers show city centres. Boundary data from Natural Earth and city coordinates from GeoNames.</p>
+      <p class="small map-meta"><span class="map-marker-key" aria-hidden="true"></span> Campus cities</p>
     </section>
+    <section class="explore-results" aria-label="Institution results">
+      <div class="directory-results-head"><h2 id="university-count" aria-live="polite"></h2><button type="button" class="text-button" id="clear-university-city" hidden></button></div>
+      <div id="university-results" class="school-grid"></div>
+      <button type="button" id="university-more" class="secondary show-more" hidden>Show more institutions</button>
+    </section>
+    </div>
     <section class="panel directory-note small">
       IRCC checked ${esc(checks.format(new Date(directory.checked)))}. Designation means the institution can host international students. Confirm the specific program and intake with the institution.
       <div class="program-links">${external(directory.dliSource, 'Official DLI list')}${external(directory.programFinder, 'Search the full EduCanada program catalogue')}${external(directory.rankingSource, 'QS World University Rankings ' + directory.rankingEdition)}</div>
-    </section>
-    <div class="directory-results-head"><h2 id="university-count" aria-live="polite"></h2><button type="button" class="text-button" id="clear-university-city" hidden></button></div>
-    <div id="university-results" class="school-grid"></div>
-    <button type="button" id="university-more" class="secondary show-more" hidden>Show more institutions</button>`;
+      <p class="explore-credits">${external('https://commons.wikimedia.org/wiki/File:Fall_Clock_Tower.jpg','Campus photo by Taylor Lee Chapman')} · ${external('https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0')} · Map by Natural Earth and GeoNames</p>
+    </section>`;
 
   const map = root.querySelector('#canada-map');
   const results = root.querySelector('#university-results');
