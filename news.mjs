@@ -20,12 +20,12 @@ function decode(value) {
   });
 }
 
-function plain(value) {
+export function plain(value) {
   return decode(value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'))
     .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function canonical(value, source) {
+export function canonical(value, source) {
   try {
     const base = new URL(source.url);
     const url = new URL(decode(value), base);
@@ -95,9 +95,9 @@ export function parseSource(source, text, now = Date.now()) {
   return [...unique.values()].sort((a, b) => b.published.localeCompare(a.published)).slice(0, 12);
 }
 
-export async function fetchSource(source) {
-  const response = await fetch(source.endpoint ?? source.url, {
-    signal: AbortSignal.timeout(15000), redirect: 'error'
+export async function fetchDocument(url, options = {}) {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(15000), redirect: 'error', ...options
   });
   if (!response.ok) throw new Error('HTTP ' + response.status);
   const chunks = [];
@@ -107,7 +107,11 @@ export async function fetchSource(source) {
     if (size > 2_000_000) throw new Error('Source exceeds the size limit.');
     chunks.push(chunk);
   }
-  return parseSource(source, Buffer.concat(chunks).toString('utf8'));
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+export async function fetchSource(source) {
+  return parseSource(source, await fetchDocument(source.endpoint ?? source.url));
 }
 
 export function aiEnabled() {

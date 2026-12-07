@@ -3,7 +3,7 @@ const dialog = document.querySelector('dialog');
 const search = document.querySelector('#query');
 const toast = document.querySelector('#toast');
 const state = {
-  me: null, sources: [], aiEnabled: false, publicPreview: false, topics: [], programs: [], posts: [], plans: [], page: 'feed', handle: '',
+  me: null, sources: [], collection: null, aiEnabled: false, publicPreview: false, topics: [], programs: [], posts: [], plans: [], page: 'feed', handle: '',
   mode: 'for-you', topic: '', sourceFilter: '', query: '', openOnly: false, shortlistOnly: false, version: 0, more: false
 };
 const openThreads = new Set();
@@ -295,9 +295,15 @@ function renderFeed(saved = false) {
 
 function renderSources() {
   const filtered = state.sources.filter(source => (source.name + ' ' + source.label).toLowerCase().includes(state.query.toLowerCase()));
+  const collector = state.collection;
+  const scheduled = collector?.mode === 'scheduled';
+  const status = scheduled ? (collector.published
+    ? 'Last published ' + age(collector.published).toLowerCase() + ' · ' + collector.checking + ' program pages monitored · ' + collector.verifiedDates + ' directly verified deadlines.'
+    : 'Waiting for the first scheduled snapshot. Publisher checks continue when the site is awake.')
+    : 'Publisher checks run every 30 minutes while the app is running.';
   main.innerHTML = hero('Source monitor', 'Track the publishers that supply automated feed updates.') +
-    `<div class="panel composer small"><strong>Refresh schedule</strong> · Every 30 minutes when healthy. Failed checks retry after five minutes.
-    ${state.aiEnabled ? ' AI briefs are enabled.' : ' Optional AI briefs are off.'}</div>` +
+    `<div class="panel composer small"><strong>${scheduled ? 'Scheduled collection · Every 30 minutes' : 'Refresh schedule'}</strong>
+    <p>${esc(status)}${state.aiEnabled ? ' AI briefs are enabled.' : ''}</p></div>` +
     '<div class="entries">' + filtered.map(source => `<article class="panel source-detail">
       <div class="source-row">${sourceAvatar(source.group, source.id)}
         <div><strong>${esc(source.name)}</strong><div class="small">${esc(source.label)}</div></div>
@@ -316,6 +322,9 @@ function programCard(program) {
     <h2>${esc(program.university)}</h2>
     <h3>${esc(program.degree)}</h3>
     <div class="small"><strong>${esc(formatDate(program.deadline))}</strong> · ${esc(program.deadlineBasis)}</div>
+    ${program.verification?.verified ? '<p class="small">Confirmed on the official page · ' + esc(age(program.verification.checked)) + '</p>' :
+      program.verification?.status === 'review' ? '<p class="small"><strong>Check the official page before applying.</strong> The admissions information has changed or could not be verified.</p>' :
+      program.verification?.status === 'retry' ? '<p class="small">The last automated check could not reach the university page.</p>' : ''}
     <p>${esc(program.summary)}</p>
     ${program.advisor ? '<p class="small"><strong>Supervisor lead</strong> ' + link(program.advisorUrl, program.advisor) + ' · ' + esc(program.fit) + ' Recruiting status unconfirmed.</p>' : ''}
     ${program.tuition ? '<p class="small"><strong>Tuition</strong> ' + esc(program.tuition) + '</p>' : ''}
@@ -845,7 +854,7 @@ function showError(error) {
 async function start() {
   const bootstrap = await api('bootstrap');
   Object.assign(state, { me: bootstrap.me, topics: bootstrap.topics, sources: bootstrap.sources,
-    aiEnabled: bootstrap.aiEnabled, publicPreview: Boolean(bootstrap.publicPreview), programs: await api('programs') });
+    collection: bootstrap.collection, aiEnabled: bootstrap.aiEnabled, publicPreview: Boolean(bootstrap.publicPreview), programs: await api('programs') });
   rails();
   await route();
 }
@@ -859,7 +868,14 @@ setInterval(async () => {
   try {
     const [fresh, bootstrap] = await Promise.all([state.page === 'feed' ? api(feedQuery()) : null, api('bootstrap')]);
     if (version !== state.version) return;
-    if (JSON.stringify(state.sources) !== JSON.stringify(bootstrap.sources)) {
+    const newCollection = state.collection?.published !== bootstrap.collection?.published;
+    if (newCollection) {
+      const programs = await api('programs');
+      if (version !== state.version) return;
+      state.programs = programs;
+    }
+    state.collection = bootstrap.collection;
+    if (newCollection || JSON.stringify(state.sources) !== JSON.stringify(bootstrap.sources)) {
       state.sources = bootstrap.sources;
       rails();
       if (state.page === 'sources') renderSources();
@@ -869,7 +885,13 @@ setInterval(async () => {
     if (newPosts && fresh?.items.some(item => {
       const previous = currentItems.get(item.id);
       return !previous || previous.title !== item.title || previous.body !== item.body || previous.brief !== item.brief;
-    })) newPosts.hidden = false;
+    })) {
+      if (window.scrollY < 100 && !openThreads.size && state.posts.length <= 25) {
+        state.posts = fresh.items;
+        state.more = fresh.more;
+        renderEntries();
+      } else newPosts.hidden = false;
+    }
   } catch {
     // Retain the last successful feed while this tab is offline.
   }

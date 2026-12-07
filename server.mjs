@@ -6,11 +6,14 @@ import { dirname, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
 import { notices, programs, topics } from './directory.mjs';
-import { aiEnabled, fetchSource, newsSources, summarizeNews } from './news.mjs';
+import { aiEnabled, fetchDocument, fetchSource, newsSources, summarizeNews } from './news.mjs';
+import { admissionUpdates, validateSnapshot } from './collection.mjs';
 
 const deriveKey = promisify(scrypt);
 const databasePath = resolve(process.env.DATABASE_PATH || 'data/canada-cad.sqlite');
 const externalUrl = process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_URL;
+const snapshotUrl = process.env.NEWS_SNAPSHOT_URL || (process.env.RENDER_EXTERNAL_URL
+  ? 'https://raw.githubusercontent.com/AzizulHakim00/Canada-CAD/public-feed/feed-snapshot.json' : '');
 const origin = externalUrl ? new URL(externalUrl).origin : null;
 const secureCookie = origin?.startsWith('https://') ? '; Secure' : '';
 const publicPreview = process.env.PUBLIC_PREVIEW === '1';
@@ -148,6 +151,7 @@ function importNotices(items, seed = false) {
       source_id = coalesce(excluded.source_id, posts.source_id),
       title = CASE WHEN ? THEN posts.title ELSE excluded.title END,
       body = CASE WHEN ? OR excluded.body = '' THEN posts.body ELSE excluded.body END,
+      created = CASE WHEN ? AND excluded.created > posts.created THEN excluded.created ELSE posts.created END,
       brief = CASE WHEN NOT ? AND (posts.title != excluded.title OR (excluded.body != '' AND posts.body != excluded.body))
         THEN NULL ELSE posts.brief END`);
   db.exec('BEGIN IMMEDIATE');
@@ -155,7 +159,7 @@ function importNotices(items, seed = false) {
     for (const entry of items) {
       const keepOriginal = Number(seed);
       add.run(entry.source, entry.url, entry.title, entry.body, entry.tag, entry.published,
-        entry.sourceId ?? null, keepOriginal, keepOriginal, keepOriginal);
+        entry.sourceId ?? null, keepOriginal, keepOriginal, Number(Boolean(entry.refreshDate)), keepOriginal);
     }
     db.exec('COMMIT');
   } catch (error) {
@@ -166,6 +170,41 @@ function importNotices(items, seed = false) {
 
 importNotices(notices, true);
 write("UPDATE posts SET source_id = 'ircc' WHERE kind = 'official' AND source = 'IRCC' AND source_id IS NULL");
+
+let programChecks = new Map(JSON.parse(setting('program-collection') ?? '[]').map(check => [check.id, check]));
+
+function collectionState() {
+  return {
+    mode: snapshotUrl ? 'scheduled' : 'in-process',
+    published: setting('collection-published'),
+    checking: programChecks.size,
+    verifiedDates: [...programChecks.values()].filter(check => check.deadline && check.status === 'checked').length
+  };
+}
+
+async function syncSnapshot() {
+  if (!snapshotUrl) return false;
+  try {
+    const snapshot = validateSnapshot(JSON.parse(await fetchDocument(snapshotUrl, { headers: { 'Cache-Control': 'no-cache' } })));
+    const current = setting('collection-published');
+    if (!current || snapshot.generatedAt > current) {
+      importNotices(snapshot.sources.flatMap(source => source.items).concat(admissionUpdates(snapshot)));
+      for (const source of snapshot.sources) {
+        if (source.attempted >= (sourceState(source).attempted ?? '')) {
+          const { items, id, ...state } = source;
+          setSetting('source:' + id, JSON.stringify(state));
+        }
+      }
+      setSetting('program-collection', JSON.stringify(snapshot.programs));
+      programChecks = new Map(snapshot.programs.map(check => [check.id, check]));
+      setSetting('collection-published', snapshot.generatedAt);
+    }
+    return Date.now() - Date.parse(snapshot.generatedAt) < 90 * 60_000;
+  } catch (error) {
+    console.warn('Public feed snapshot:', error.message);
+    return false;
+  }
+}
 
 function sourceState(source) {
   const state = JSON.parse(setting('source:' + source.id) ?? '{}');
@@ -419,7 +458,14 @@ function findPrograms(query, user) {
   }).format(time);
   const openOnly = query.get('open') === '1';
   const results = [];
-  for (const program of programs) {
+  for (const listing of programs) {
+    const check = programChecks.get(listing.id);
+    const verified = check?.deadline && check.status === 'checked';
+    const program = {
+      ...listing,
+      ...(check?.deadline ? { deadline: check.deadline, deadlineBasis: 'Official ' + check.intake + ' international deadline' } : {}),
+      verification: check ? { status: check.status, checked: check.checked, verified: Boolean(verified), changedAt: check.changedAt } : null
+    };
     const searchText = [program.university, program.degree, program.city, program.advisor, program.fit, ...program.tags].join(' ').toLowerCase();
     const matched = program.tags.filter(tag => filterTags.has(tag));
     const interests = program.tags.filter(tag => interestSet.has(tag));
@@ -440,6 +486,7 @@ async function api(request, response, url) {
         me: user ? privateProfile(user) : null,
         topics,
         sources: newsSources.map(sourceState),
+        collection: collectionState(),
         aiEnabled: aiEnabled(),
         publicPreview
       });
@@ -639,9 +686,10 @@ setInterval(() => {
 
 if (process.env.DISABLE_NEWS_SYNC !== '1') {
   async function scheduleNews(force = false) {
-    await syncNews(force);
-    const minutes = newsSources.some(source => sourceState(source).status === 'retry') ? 5 : 30;
-    setTimeout(scheduleNews, minutes * 60_000).unref();
+    const current = await syncSnapshot();
+    if (!current) await syncNews(force);
+    const seconds = snapshotUrl ? 90 : newsSources.some(source => sourceState(source).status === 'retry') ? 300 : 1800;
+    setTimeout(scheduleNews, seconds * 1000).unref();
   }
   setTimeout(() => scheduleNews(true), 600).unref();
 }

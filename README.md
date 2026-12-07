@@ -18,7 +18,9 @@ Open http://localhost:3000. The app uses Node's HTTP and SQLite modules and need
 - The mixed timeline combines community posts with publisher updates. It has dedicated filters for official updates, universities, funding, and followed topics.
 - The Maple Red interface puts the timeline, upcoming deadlines, and source monitor side by side on desktop. On phones, navigation moves to the bottom and the feed uses the full screen width.
 - The composer supports a topic, a web link, and one JPEG, PNG, or WebP image up to 768 KB. Images and links are public with their post. Deleting a post also removes its saved image.
-- The source monitor tracks the IRCC notices index, EduCanada scholarship announcements, and UBC News. Each source is checked at startup and normally every 30 minutes. A failed check retains the available posts and retries after five minutes. The collectors keep recent relevant stories and use canonical URLs to update an existing post while retaining its discussions and saves. An open feed checks for new or revised posts every 30 seconds.
+- The source monitor tracks the IRCC notices index, EduCanada scholarship announcements, and UBC News. A scheduled GitHub workflow checks these publishers every 30 minutes and publishes a public snapshot to the `public-feed` branch, independently of the website. A failed check retains the last available posts. The deployed site pulls the snapshot at startup and approximately every 90 seconds while awake, and falls back to direct publisher checks if the snapshot becomes unavailable or stale. The open feed checks for changes every 30 seconds.
+- The collector checks the 11 official program pages approximately every six hours, retrying unavailable ones after an hour. It extracts explicit Fall 2027 international deadlines from the UBC Computer Science MSc and Saskatchewan MPH pages. For other programs it flags admissions-page changes for review and publishes a link in the feed. The curated directory remains the baseline when an official date cannot be extracted.
+- Use the `Collect public study updates` workflow for a manual collection run. The snapshot contains bounded public publisher excerpts, program fingerprints, and check results. It excludes accounts, drafts, and community content.
 - Optional Groq briefs summarize newly imported public source excerpts. The timeline labels the generated sentence and keeps the original publisher link. Collection and the timeline work without a model key.
 - The opportunity finder uses the directory’s topics, applicant interests, and published dates. It provides matches and source links. No matching score represents an admissions outcome or a professor’s availability.
 - The private planner tracks application stages and notes. The outreach template uses your profile and the program’s documented research fit. Replace the prompt with a paper you have read and your own evidence before sending it.
@@ -35,6 +37,7 @@ Run a single Node service using `npm start`, an HTTPS endpoint, and persistent s
 | `DATABASE_PATH` | File on the persistent volume, for example `/var/data/canada-cad.sqlite`. Defaults to `data/canada-cad.sqlite`. |
 | `PUBLIC_PREVIEW` | Set to 1 to publish a browse-only feed on a host with temporary local storage. |
 | `DISABLE_NEWS_SYNC` | Set to 1 for offline development. |
+| `NEWS_SNAPSHOT_URL` | Optional snapshot URL override. Render defaults to the public GitHub feed branch. |
 | `GROQ_API_KEY` | Optional server-side key for AI briefs. |
 | `GROQ_MODEL` | Optional Groq chat model ID. Set alongside the key to enable briefs. |
 
