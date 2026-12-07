@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-07T16:42:17.670Z",
+  "generatedAt": "2026-12-07T16:43:21.561Z",
   "sources": [
     {
       "id": "ircc",
       "status": "checked",
-      "checked": "2026-12-07T16:42:17.670Z",
-      "attempted": "2026-12-07T16:42:17.670Z",
+      "checked": "2026-12-07T16:43:21.561Z",
+      "attempted": "2026-12-07T16:43:21.561Z",
       "items": [
         {
           "source": "IRCC",
@@ -22,8 +22,8 @@
     {
       "id": "educanada",
       "status": "checked",
-      "checked": "2026-12-07T16:42:17.670Z",
-      "attempted": "2026-12-07T16:42:17.670Z",
+      "checked": "2026-12-07T16:43:21.561Z",
+      "attempted": "2026-12-07T16:43:21.561Z",
       "items": [
         {
           "source": "EduCanada",
@@ -111,8 +111,8 @@
     {
       "id": "ubc",
       "status": "checked",
-      "checked": "2026-12-07T16:42:17.670Z",
-      "attempted": "2026-12-07T16:42:17.670Z",
+      "checked": "2026-12-07T16:43:21.561Z",
+      "attempted": "2026-12-07T16:43:21.561Z",
       "items": [
         {
           "source": "UBC News",
