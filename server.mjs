@@ -188,7 +188,8 @@ async function syncSnapshot() {
     const snapshot = validateSnapshot(JSON.parse(await fetchDocument(snapshotUrl, { headers: { 'Cache-Control': 'no-cache' } })));
     const current = setting('collection-published');
     if (!current || snapshot.generatedAt > current) {
-      importNotices(snapshot.sources.flatMap(source => source.items).concat(admissionUpdates(snapshot)));
+      const items = snapshot.sources.flatMap(source => source.items);
+      importNotices(items.concat(admissionUpdates(snapshot)));
       for (const source of snapshot.sources) {
         if (source.attempted >= (sourceState(source).attempted ?? '')) {
           const { items, id, ...state } = source;
@@ -198,6 +199,7 @@ async function syncSnapshot() {
       setSetting('program-collection', JSON.stringify(snapshot.programs));
       programChecks = new Map(snapshot.programs.map(check => [check.id, check]));
       setSetting('collection-published', snapshot.generatedAt);
+      await addAiBriefs(items.map(item => ({ ...item, input: item.body })));
     }
     return Date.now() - Date.parse(snapshot.generatedAt) < 90 * 60_000;
   } catch (error) {
@@ -242,19 +244,23 @@ async function syncNews(force = false) {
       return force || !state.attempted || now - Date.parse(state.attempted) >= delay * 60_000;
     });
     const collected = (await Promise.all(due.map(syncSource))).flat();
-    if (!aiEnabled()) return;
-    const pending = collected.filter(item => item.input && !read('SELECT brief FROM posts WHERE url = ?', item.url)?.brief);
-    for (const item of pending.slice(0, 3)) {
-      try {
-        const brief = await summarizeNews(item);
-        if (brief) write('UPDATE posts SET brief = ? WHERE url = ?', brief, item.url);
-      } catch (error) {
-        console.warn('News brief:', error.message);
-        break;
-      }
-    }
+    await addAiBriefs(collected);
   } finally {
     newsSyncing = false;
+  }
+}
+
+async function addAiBriefs(items) {
+  if (!aiEnabled()) return;
+  const pending = items.filter(item => item.input && !read('SELECT brief FROM posts WHERE url = ?', item.url)?.brief);
+  for (const item of pending.slice(0, 3)) {
+    try {
+      const brief = await summarizeNews(item);
+      if (brief) write('UPDATE posts SET brief = ? WHERE url = ?', brief, item.url);
+    } catch (error) {
+      console.warn('News brief:', error.message);
+      break;
+    }
   }
 }
 
@@ -686,10 +692,15 @@ setInterval(() => {
 
 if (process.env.DISABLE_NEWS_SYNC !== '1') {
   async function scheduleNews(force = false) {
-    const current = await syncSnapshot();
-    if (!current) await syncNews(force);
-    const seconds = snapshotUrl ? 90 : newsSources.some(source => sourceState(source).status === 'retry') ? 300 : 1800;
-    setTimeout(scheduleNews, seconds * 1000).unref();
+    try {
+      const current = await syncSnapshot();
+      if (!current) await syncNews(force);
+    } catch (error) {
+      console.warn('Collection refresh:', error.message);
+    } finally {
+      const seconds = snapshotUrl ? 90 : newsSources.some(source => sourceState(source).status === 'retry') ? 300 : 1800;
+      setTimeout(scheduleNews, seconds * 1000).unref();
+    }
   }
   setTimeout(() => scheduleNews(true), 600).unref();
 }
