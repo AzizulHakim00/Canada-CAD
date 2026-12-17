@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-17T12:54:34.054Z",
+  "generatedAt": "2026-12-17T18:23:24.226Z",
   "sources": [
     {
       "id": "ircc",
       "status": "checked",
-      "checked": "2026-12-17T12:54:34.054Z",
-      "attempted": "2026-12-17T12:54:34.054Z",
+      "checked": "2026-12-17T18:23:24.226Z",
+      "attempted": "2026-12-17T18:23:24.226Z",
       "items": [
         {
           "source": "IRCC",
@@ -22,8 +22,8 @@
     {
       "id": "educanada",
       "status": "checked",
-      "checked": "2026-12-17T12:54:34.054Z",
-      "attempted": "2026-12-17T12:54:34.054Z",
+      "checked": "2026-12-17T18:23:24.226Z",
+      "attempted": "2026-12-17T18:23:24.226Z",
       "items": [
         {
           "source": "EduCanada",
@@ -111,8 +111,8 @@
     {
       "id": "ubc",
       "status": "checked",
-      "checked": "2026-12-17T12:54:34.054Z",
-      "attempted": "2026-12-17T12:54:34.054Z",
+      "checked": "2026-12-17T18:23:24.226Z",
+      "attempted": "2026-12-17T18:23:24.226Z",
       "items": [
         {
           "source": "UBC News",
@@ -149,7 +149,7 @@
       "id": "alberta-cs",
       "fingerprint": null,
       "checked": null,
-      "attempted": "2026-12-17T12:54:34.054Z",
+      "attempted": "2026-12-17T18:23:24.226Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -268,7 +268,7 @@
     }
   ],
   "institutions": {
-    "checked": "2026-12-16T17:55:35.274Z",
+    "checked": "2026-12-17T18:23:24.226Z",
     "records": [
       [
         "AB",
@@ -12989,5 +12989,5 @@
       ]
     ]
   },
-  "institutionAttempt": "2026-12-16T17:55:35.274Z"
+  "institutionAttempt": "2026-12-17T18:23:24.226Z"
 }
