@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-18T19:43:52.520Z",
+  "generatedAt": "2026-12-18T23:39:39.215Z",
   "sources": [
     {
       "id": "ircc",
       "status": "checked",
-      "checked": "2026-12-18T19:43:52.520Z",
-      "attempted": "2026-12-18T19:43:52.520Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "items": [
         {
           "source": "IRCC",
@@ -22,8 +22,8 @@
     {
       "id": "educanada",
       "status": "checked",
-      "checked": "2026-12-18T19:43:52.520Z",
-      "attempted": "2026-12-18T19:43:52.520Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "items": [
         {
           "source": "EduCanada",
@@ -33,6 +33,15 @@
           "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-12-18.aspx?lang=eng",
           "published": "2026-12-18T00:00:00.000Z",
           "body": "December 18, 2026 – Canadian faculty, students and professionals have until January 12, 2027 to apply for the Canada-China Scholars’ Exchange Program."
+        },
+        {
+          "source": "EduCanada",
+          "sourceId": "educanada",
+          "tag": "Funding",
+          "title": "Erasmus+ Funding Opportunities for Canadian Post-secondary Institutions",
+          "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-12-18-2.aspx?lang=eng",
+          "published": "2026-12-18T00:00:00.000Z",
+          "body": "December 18, 2026 – Canadian post-secondary institutions can now apply for selected Erasmus+ calls that promote academic cooperation with the European Union."
         },
         {
           "source": "EduCanada",
@@ -86,7 +95,7 @@
           "title": "Erasmus Mundus Joint Masters Scholarships available to Canadian students",
           "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-08-31.aspx?lang=eng",
           "published": "2026-08-31T00:00:00.000Z",
-          "body": "August 31, 2026 – Are you a Canadian student interested in pursuing a master’s degree abroad beginning in the 2026-27 academic year?…"
+          "body": "Are you a Canadian student interested in pursuing a master’s degree abroad beginning in the 2026-27 academic year? Scholarships are available to…"
         },
         {
           "source": "EduCanada",
@@ -129,8 +138,8 @@
     {
       "id": "ubc",
       "status": "checked",
-      "checked": "2026-12-18T19:43:52.520Z",
-      "attempted": "2026-12-18T19:43:52.520Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "items": [
         {
           "source": "UBC News",
@@ -167,7 +176,7 @@
       "id": "alberta-cs",
       "fingerprint": null,
       "checked": null,
-      "attempted": "2026-12-18T19:43:52.520Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -177,8 +186,8 @@
     {
       "id": "mcgill-cs",
       "fingerprint": "4976052877a655fd64b4f12a716adebb12e0567dce73736b25438cc2ba852255",
-      "checked": "2026-12-18T14:59:40.905Z",
-      "attempted": "2026-12-18T14:59:40.905Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -188,8 +197,8 @@
     {
       "id": "manitoba-ece",
       "fingerprint": "c4ece7fa9647aabedc4ca736c887af1961e7b0fb7302f587a7f258ebb7130efc",
-      "checked": "2026-12-18T14:59:40.905Z",
-      "attempted": "2026-12-18T14:59:40.905Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -199,8 +208,8 @@
     {
       "id": "sfu-cs",
       "fingerprint": "1d249b446ef71fc02d175a65bca0c7d664507f78a7c5c3f702f2ef24c8097980",
-      "checked": "2026-12-18T14:59:40.905Z",
-      "attempted": "2026-12-18T14:59:40.905Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -210,8 +219,8 @@
     {
       "id": "waterloo-ece",
       "fingerprint": "e36054395d87e832e013e97f4393d2e47c11ef5023443c84e953d30420d4f8ef",
-      "checked": "2026-12-18T14:59:40.905Z",
-      "attempted": "2026-12-18T14:59:40.905Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -221,8 +230,8 @@
     {
       "id": "ubc-cs",
       "fingerprint": "c09572118371e2cd909e593bada967b7db719254418765b3d35e39dec205bd5f",
-      "checked": "2026-12-18T14:59:40.905Z",
-      "attempted": "2026-12-18T14:59:40.905Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "deadline": "2026-12-20",
       "intake": "Fall 2027",
       "changedAt": "2026-12-15T13:29:52.044Z",
@@ -232,8 +241,8 @@
     {
       "id": "dalhousie-cs",
       "fingerprint": "30befe9f7b36cc0df9f84f35dbe0b41a41013feab1a7d2373194e4cc97ec78a3",
-      "checked": "2026-12-18T14:59:40.905Z",
-      "attempted": "2026-12-18T14:59:40.905Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -243,8 +252,8 @@
     {
       "id": "calgary-ece",
       "fingerprint": "f53023d466fcf6eadb1758071fb1e4a999fa4d2d6832cd325dee27ca15b7f65c",
-      "checked": "2026-12-18T14:59:40.905Z",
-      "attempted": "2026-12-18T14:59:40.905Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": "2026-12-17T12:54:34.054Z",
@@ -254,8 +263,8 @@
     {
       "id": "saskatchewan-mph",
       "fingerprint": "97dd45c84546c0c0f688f02e475f57594053f7154c73b70dc883f8efb6129473",
-      "checked": "2026-12-18T14:59:40.905Z",
-      "attempted": "2026-12-18T14:59:40.905Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "deadline": "2027-02-01",
       "intake": "Fall 2027",
       "changedAt": "2026-12-10T23:32:44.655Z",
@@ -265,8 +274,8 @@
     {
       "id": "waterloo-health",
       "fingerprint": "69a15e0c6cbcf24f199d7d4a10a5e49b115b9262419f34d63344707de46efe24",
-      "checked": "2026-12-18T14:59:40.905Z",
-      "attempted": "2026-12-18T14:59:40.905Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -276,8 +285,8 @@
     {
       "id": "concordia-management",
       "fingerprint": "163c8d7bc524c83d73ca7dbcbe4d7d315ab43fd27d37a590902099150d0cdfa4",
-      "checked": "2026-12-18T14:59:40.905Z",
-      "attempted": "2026-12-18T14:59:40.905Z",
+      "checked": "2026-12-18T23:39:39.215Z",
+      "attempted": "2026-12-18T23:39:39.215Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
