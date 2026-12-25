@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-24T20:52:29.277Z",
+  "generatedAt": "2026-12-25T01:16:56.071Z",
   "sources": [
     {
       "id": "ircc",
       "status": "checked",
-      "checked": "2026-12-24T20:52:29.277Z",
-      "attempted": "2026-12-24T20:52:29.277Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "items": [
         {
           "source": "IRCC",
@@ -22,8 +22,8 @@
     {
       "id": "educanada",
       "status": "checked",
-      "checked": "2026-12-24T20:52:29.277Z",
-      "attempted": "2026-12-24T20:52:29.277Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "items": [
         {
           "source": "EduCanada",
@@ -123,23 +123,14 @@
           "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-05-12.aspx?lang=eng",
           "published": "2026-05-12T00:00:00.000Z",
           "body": "Global Affairs Canada’s Flight PS752 Commemorative Scholarship is accepting applications for the 2026-2027 academic year."
-        },
-        {
-          "source": "EduCanada",
-          "sourceId": "educanada",
-          "tag": "Funding",
-          "title": "Scholarships in Japan for Canadian students",
-          "url": "https://www.educanada.ca/scholarships-bourses/news-nouvelles/2026/2026-04-29.aspx?lang=eng",
-          "published": "2026-04-29T00:00:00.000Z",
-          "body": "Japan's Ministry of Education, Culture, Sports, Science and Technology (MEXT) is offering scholarships to Canadian students wishing to pursue their studies at…"
         }
       ]
     },
     {
       "id": "ubc",
       "status": "checked",
-      "checked": "2026-12-24T20:52:29.277Z",
-      "attempted": "2026-12-24T20:52:29.277Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "items": [
         {
           "source": "UBC News",
@@ -176,7 +167,7 @@
       "id": "alberta-cs",
       "fingerprint": null,
       "checked": null,
-      "attempted": "2026-12-24T20:52:29.277Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -186,8 +177,8 @@
     {
       "id": "mcgill-cs",
       "fingerprint": "4976052877a655fd64b4f12a716adebb12e0567dce73736b25438cc2ba852255",
-      "checked": "2026-12-24T15:39:52.613Z",
-      "attempted": "2026-12-24T15:39:52.613Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -197,8 +188,8 @@
     {
       "id": "manitoba-ece",
       "fingerprint": "c4ece7fa9647aabedc4ca736c887af1961e7b0fb7302f587a7f258ebb7130efc",
-      "checked": "2026-12-24T15:39:52.613Z",
-      "attempted": "2026-12-24T15:39:52.613Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -208,8 +199,8 @@
     {
       "id": "sfu-cs",
       "fingerprint": "1d249b446ef71fc02d175a65bca0c7d664507f78a7c5c3f702f2ef24c8097980",
-      "checked": "2026-12-24T15:39:52.613Z",
-      "attempted": "2026-12-24T15:39:52.613Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -219,8 +210,8 @@
     {
       "id": "waterloo-ece",
       "fingerprint": "e36054395d87e832e013e97f4393d2e47c11ef5023443c84e953d30420d4f8ef",
-      "checked": "2026-12-24T15:39:52.613Z",
-      "attempted": "2026-12-24T15:39:52.613Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -230,8 +221,8 @@
     {
       "id": "ubc-cs",
       "fingerprint": "fe3136beba1e229e0a993e7ca458e95f0a6458a0248e5c32a352ca69f03fa49f",
-      "checked": "2026-12-24T15:39:52.613Z",
-      "attempted": "2026-12-24T15:39:52.613Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": "2026-12-21T23:49:16.646Z",
@@ -241,8 +232,8 @@
     {
       "id": "dalhousie-cs",
       "fingerprint": "30befe9f7b36cc0df9f84f35dbe0b41a41013feab1a7d2373194e4cc97ec78a3",
-      "checked": "2026-12-24T15:39:52.613Z",
-      "attempted": "2026-12-24T15:39:52.613Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -252,8 +243,8 @@
     {
       "id": "calgary-ece",
       "fingerprint": "f53023d466fcf6eadb1758071fb1e4a999fa4d2d6832cd325dee27ca15b7f65c",
-      "checked": "2026-12-24T15:39:52.613Z",
-      "attempted": "2026-12-24T15:39:52.613Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": "2026-12-17T12:54:34.054Z",
@@ -263,8 +254,8 @@
     {
       "id": "saskatchewan-mph",
       "fingerprint": "97dd45c84546c0c0f688f02e475f57594053f7154c73b70dc883f8efb6129473",
-      "checked": "2026-12-24T15:39:52.613Z",
-      "attempted": "2026-12-24T15:39:52.613Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "deadline": "2027-02-01",
       "intake": "Fall 2027",
       "changedAt": "2026-12-10T23:32:44.655Z",
@@ -274,8 +265,8 @@
     {
       "id": "waterloo-health",
       "fingerprint": "69a15e0c6cbcf24f199d7d4a10a5e49b115b9262419f34d63344707de46efe24",
-      "checked": "2026-12-24T15:39:52.613Z",
-      "attempted": "2026-12-24T15:39:52.613Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -285,8 +276,8 @@
     {
       "id": "concordia-management",
       "fingerprint": "163c8d7bc524c83d73ca7dbcbe4d7d315ab43fd27d37a590902099150d0cdfa4",
-      "checked": "2026-12-24T15:39:52.613Z",
-      "attempted": "2026-12-24T15:39:52.613Z",
+      "checked": "2026-12-25T01:16:56.071Z",
+      "attempted": "2026-12-25T01:16:56.071Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
