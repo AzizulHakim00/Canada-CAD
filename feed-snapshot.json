@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-31T21:51:13.929Z",
+  "generatedAt": "2027-01-01T02:42:15.975Z",
   "sources": [
     {
       "id": "ircc",
       "status": "checked",
-      "checked": "2026-12-31T21:51:13.929Z",
-      "attempted": "2026-12-31T21:51:13.929Z",
+      "checked": "2027-01-01T02:42:15.975Z",
+      "attempted": "2027-01-01T02:42:15.975Z",
       "items": [
         {
           "source": "IRCC",
@@ -22,8 +22,8 @@
     {
       "id": "educanada",
       "status": "checked",
-      "checked": "2026-12-31T21:51:13.929Z",
-      "attempted": "2026-12-31T21:51:13.929Z",
+      "checked": "2027-01-01T02:42:15.975Z",
+      "attempted": "2027-01-01T02:42:15.975Z",
       "items": [
         {
           "source": "EduCanada",
@@ -129,8 +129,8 @@
     {
       "id": "ubc",
       "status": "checked",
-      "checked": "2026-12-31T21:51:13.929Z",
-      "attempted": "2026-12-31T21:51:13.929Z",
+      "checked": "2027-01-01T02:42:15.975Z",
+      "attempted": "2027-01-01T02:42:15.975Z",
       "items": [
         {
           "source": "UBC News",
@@ -167,7 +167,7 @@
       "id": "alberta-cs",
       "fingerprint": null,
       "checked": null,
-      "attempted": "2026-12-31T21:51:13.929Z",
+      "attempted": "2027-01-01T02:42:15.975Z",
       "deadline": null,
       "intake": "Fall 2027",
       "changedAt": null,
@@ -286,7 +286,7 @@
     }
   ],
   "institutions": {
-    "checked": "2026-12-31T00:39:46.656Z",
+    "checked": "2027-01-01T02:42:15.975Z",
     "records": [
       [
         "AB",
@@ -6653,15 +6653,6 @@
       ],
       [
         "ON",
-        "Heartland International English School",
-        "O141526185312",
-        "Mississauga",
-        "Mississauga",
-        0,
-        0
-      ],
-      [
-        "ON",
         "Helicopters Canada",
         "O212628957297",
         "North Bay",
@@ -12998,5 +12989,5 @@
       ]
     ]
   },
-  "institutionAttempt": "2026-12-31T00:39:46.656Z"
+  "institutionAttempt": "2027-01-01T02:42:15.975Z"
 }
